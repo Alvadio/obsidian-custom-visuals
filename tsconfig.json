@@ -7,7 +7,8 @@
     "target": "ES2020",
     "allowJs": true,
     "noImplicitAny": true,
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
     "importHelpers": true,
     "isolatedModules": true,
     "strictNullChecks": true,
@@ -17,6 +18,7 @@
     ]
   },
   "include": [
-    "**/*.ts"
+    "**/*.ts",
+    "**/*.tsx"
   ]
 }

@@ -1,0 +1,137 @@
+import { Button } from "@base-ui/react/button";
+import { Select as SelectPrimitive } from "@base-ui/react/select";
+import { Slider as SliderPrimitive } from "@base-ui/react/slider";
+import { Switch as SwitchPrimitive } from "@base-ui/react/switch";
+import { useState, type ComponentProps } from "react";
+
+// shadcn/ui Base UI recipes adapted to Obsidian's CSS variables and build.
+export function Select({
+  label,
+  options,
+  initialValue,
+  onChange,
+}: {
+  label: string;
+  options: Record<string, string>;
+  initialValue: string;
+  onChange: (value: string) => void;
+}) {
+  const [value, setValue] = useState(initialValue);
+  return (
+    <SelectPrimitive.Root
+      items={options}
+      modal={false}
+      value={value}
+      onValueChange={(next) => {
+        if (next === null) return;
+        setValue(next);
+        onChange(next);
+      }}
+    >
+      <SelectPrimitive.Trigger className="cv-ui-select" aria-label={label} data-slot="select-trigger">
+        <SelectPrimitive.Value className="cv-ui-select-value" />
+        <SelectPrimitive.Icon className="cv-ui-chevron"><span /></SelectPrimitive.Icon>
+      </SelectPrimitive.Trigger>
+      <SelectPrimitive.Portal>
+        <SelectPrimitive.Positioner className="cv-ui-select-positioner" align="end" sideOffset={5} alignItemWithTrigger={false}>
+          <SelectPrimitive.Popup className="cv-ui-select-popup" data-slot="select-content">
+            <SelectPrimitive.List>
+              {Object.entries(options).map(([id, name]) => (
+                <SelectPrimitive.Item key={id} value={id} className="cv-ui-select-item" data-slot="select-item">
+                  <SelectPrimitive.ItemText>{name}</SelectPrimitive.ItemText>
+                  <SelectPrimitive.ItemIndicator className="cv-ui-select-check">✓</SelectPrimitive.ItemIndicator>
+                </SelectPrimitive.Item>
+              ))}
+            </SelectPrimitive.List>
+          </SelectPrimitive.Popup>
+        </SelectPrimitive.Positioner>
+      </SelectPrimitive.Portal>
+    </SelectPrimitive.Root>
+  );
+}
+
+export function Switch({ label, ...props }: SwitchPrimitive.Root.Props & { label: string }) {
+  return (
+    <SwitchPrimitive.Root {...props} className="cv-ui-switch" data-slot="switch" aria-label={label}>
+      <SwitchPrimitive.Thumb className="cv-ui-switch-thumb" data-slot="switch-thumb" />
+    </SwitchPrimitive.Root>
+  );
+}
+
+export function ResetButton({ className, children = "↺", ...props }: ComponentProps<typeof Button>) {
+  return <Button {...props} type="button" className={className} data-slot="button">{children}</Button>;
+}
+
+export function SliderField({
+  label,
+  min,
+  max,
+  step,
+  unit,
+  initialValue,
+  defaultValue,
+  onChange,
+  onCommit,
+}: {
+  label: string;
+  min: number;
+  max: number;
+  step: number;
+  unit: string;
+  initialValue: number;
+  defaultValue: number;
+  onChange: (value: number) => void;
+  onCommit: () => void;
+}) {
+  const [value, setValue] = useState(initialValue);
+  const format = (number: number) => `${Number(number.toFixed(8))}${unit}`;
+  const resetLabel = `Reset ${label} to ${format(defaultValue)}`;
+
+  const update = (next: number) => {
+    setValue(next);
+    onChange(next);
+  };
+
+  return (
+    <>
+      <div className="cv-panel-slider-head">
+        <span className="cv-panel-label">{label}</span>
+        <div className="cv-panel-slider-val">
+          <span className="cv-panel-slider-value">{format(value)}</span>
+          <ResetButton
+            className="cv-panel-mini-reset"
+            data-default={value === defaultValue}
+            title={resetLabel}
+            aria-label={resetLabel}
+            onClick={() => {
+              update(defaultValue);
+              onCommit();
+            }}
+          />
+        </div>
+      </div>
+      <SliderPrimitive.Root
+        data-slot="slider"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        thumbAlignment="edge"
+        onValueChange={(next) => update(next)}
+        onValueCommitted={onCommit}
+      >
+        <SliderPrimitive.Control className="cv-ui-slider-control">
+          <SliderPrimitive.Track className="cv-ui-slider-track" data-slot="slider-track">
+            <SliderPrimitive.Indicator className="cv-ui-slider-range" data-slot="slider-range" />
+          </SliderPrimitive.Track>
+          <SliderPrimitive.Thumb
+            className="cv-ui-slider-thumb"
+            data-slot="slider-thumb"
+            aria-label={label}
+            getAriaValueText={(_, number) => format(number)}
+          />
+        </SliderPrimitive.Control>
+      </SliderPrimitive.Root>
+    </>
+  );
+}
