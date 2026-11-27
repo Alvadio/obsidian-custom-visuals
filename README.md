@@ -32,7 +32,7 @@ Live sidebar studio for customizing Obsidian's colors, typography, reading layou
 
 Some built-in presets and font dropdown choices reference Google Fonts (`Inter`, `Play`, `Roboto`, `Open Sans`, `Manrope`, `IBM Plex Sans`, `Source Sans 3`, `Rubik`, `Nunito`, `Montserrat`, `Literata`, `Lora`, `Merriweather`, `EB Garamond`, `Playfair Display`, `Roboto Slab`, `JetBrains Mono`, `Fira Code`, `IBM Plex Mono`, `Roboto Mono`).
 
-If any font is not installed on your system, it cleanly falls back to your system sans-serif, serif, or monospace font (`SF Pro Text`, `SF Mono`, `Menlo`, etc.).
+If any font is not installed on your system, it cleanly falls back to your system sans-serif, serif, or monospace font (`SF Pro Text`, `SF Mono`, `Menlo`, etc.). You can also add any additional device-installed font names under **Settings → Custom Visuals → Additional local fonts**.
 
 ## Installation
 
@@ -41,8 +41,12 @@ If any font is not installed on your system, it cleanly falls back to your syste
 2. Search for **Custom Visuals**.
 3. Click **Install**, then **Enable**.
 
+### Using BRAT
+1. Install the [BRAT](https://obsidian.md/plugins?id=obsidian42-brat) plugin.
+2. Run **BRAT: Add a beta plugin for testing** and enter `Alvadio/obsidian-custom-visuals`.
+
 ### Manual Installation
-1. Download `main.js`, `manifest.json`, and `styles.css` from the latest GitHub Release.
+1. Download `main.js`, `manifest.json`, and `styles.css` from the [latest GitHub Release](https://github.com/Alvadio/obsidian-custom-visuals/releases/latest).
 2. Copy them into `<your-vault>/.obsidian/plugins/custom-visuals/`.
 3. Reload Obsidian and enable **Custom Visuals** in **Settings → Community plugins**.
 
