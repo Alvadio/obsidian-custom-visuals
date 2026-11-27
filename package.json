@@ -1,0 +1,16 @@
+{
+  "name": "custom-visuals",
+  "version": "1.0.0",
+  "description": "Standalone Obsidian plugin wrapper for Custom Visuals CSS",
+  "main": "main.js",
+  "scripts": {
+    "dev": "node esbuild.config.mjs",
+    "build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "esbuild": "^0.28.2",
+    "obsidian": "latest",
+    "typescript": "^5.4.0"
+  }
+}

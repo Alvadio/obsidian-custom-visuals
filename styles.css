@@ -1,0 +1,687 @@
+/*
+   CUSTOM VISUALS FOR OBSIDIAN
+   ---------------------------
+   Standalone plugin stylesheet (Sections 1-4).
+*/
+
+/* ==========================================
+   1. DARK MODE THEMES (Full Spectrum)
+   Note: cv-dark-none defines nothing so Obsidian defaults stay intact.
+   ========================================== */
+body.theme-dark.cv-dark-dracula {
+    --theme-strong: #FFB86C;
+    --theme-em: #F2FA8C;
+    --theme-code: #4FFA7B;
+    --theme-code-bg: #282A36;
+    --theme-link: #FF79C6;
+    --theme-header: #99C7D1;
+    --theme-font-interface: 'Inter', 'SF Pro Text', -apple-system, sans-serif;
+    --theme-font-text: 'Inter', 'SF Pro Text', -apple-system, sans-serif;
+    --theme-font-monospace: 'JetBrains Mono', ui-monospace, monospace;
+    --theme-code-size: 0.875em;
+    --theme-p-spacing: 1rem;
+    --theme-indent: 0em;
+    --theme-line-pad-top: 0em;
+    --theme-line-pad-bottom: 0em;
+    --theme-line-height: 1.6;
+    --theme-line-width: 700px;
+    --theme-font-size: 16px;
+    --theme-text-align: left;
+    --theme-list-spacing: 0.1em;
+    --theme-sublist-spacing: 0.075em;
+    --theme-heading-spacing: 2.5rem;
+    --theme-heading-scale: 1;
+    --theme-link-decoration: none;
+    --theme-link-decoration-hover: underline;
+    --theme-fold-duration: 180ms;
+    --theme-table-header-bg: #282A36;
+    --theme-table-header-color: #99C7D1;
+    --theme-table-firstcol-bg: #21232E;
+    --theme-table-firstcol-color: #FFB86C;
+}
+
+body.theme-dark.cv-dark-noir {
+    --theme-strong: #FBBF24;
+    --theme-em: #E2E8F0;
+    --theme-code: #34D399;
+    --theme-code-bg: #1E242B;
+    --theme-link: #60A5FA;
+    --theme-header: #F3F4F6;
+    --theme-font-interface: 'Manrope', 'SF Pro Text', -apple-system, sans-serif;
+    --theme-font-text: 'Lora', serif;
+    --theme-font-monospace: 'IBM Plex Mono', ui-monospace, monospace;
+    --theme-code-size: 0.85em;
+    --theme-p-spacing: 1.1rem;
+    --theme-indent: 0em;
+    --theme-line-pad-top: 0em;
+    --theme-line-pad-bottom: 0em;
+    --theme-line-height: 1.7;
+    --theme-line-width: 680px;
+    --theme-font-size: 17px;
+    --theme-text-align: left;
+    --theme-list-spacing: 0.125em;
+    --theme-sublist-spacing: 0.075em;
+    --theme-heading-spacing: 2.5rem;
+    --theme-heading-scale: 1.05;
+    --theme-link-decoration: none;
+    --theme-link-decoration-hover: underline;
+    --theme-fold-duration: 180ms;
+    --theme-table-header-bg: #1E242B;
+    --theme-table-header-color: #F3F4F6;
+    --theme-table-firstcol-bg: #181D23;
+    --theme-table-firstcol-color: #FBBF24;
+}
+
+body.theme-dark.cv-dark-nordic {
+    --theme-strong: #38BDF8;
+    --theme-em: #A7F3D0;
+    --theme-code: #2DD4BF;
+    --theme-code-bg: #1A2632;
+    --theme-link: #FB7185;
+    --theme-header: #E2E8F0;
+    --theme-font-interface: 'Inter', 'SF Pro Text', -apple-system, sans-serif;
+    --theme-font-text: 'Literata', serif;
+    --theme-font-monospace: 'Fira Code', ui-monospace, monospace;
+    --theme-code-size: 0.85em;
+    --theme-p-spacing: 1rem;
+    --theme-indent: 0em;
+    --theme-line-pad-top: 0em;
+    --theme-line-pad-bottom: 0em;
+    --theme-line-height: 1.65;
+    --theme-line-width: 720px;
+    --theme-font-size: 16px;
+    --theme-text-align: left;
+    --theme-list-spacing: 0.1em;
+    --theme-sublist-spacing: 0.075em;
+    --theme-heading-spacing: 2.5rem;
+    --theme-heading-scale: 1;
+    --theme-link-decoration: none;
+    --theme-link-decoration-hover: underline;
+    --theme-fold-duration: 180ms;
+    --theme-table-header-bg: #1A2632;
+    --theme-table-header-color: #E2E8F0;
+    --theme-table-firstcol-bg: #15202B;
+    --theme-table-firstcol-color: #38BDF8;
+}
+
+body.theme-dark.cv-dark-cyber {
+    --theme-strong: #F43F5E;
+    --theme-em: #F59E0B;
+    --theme-code: #10B981;
+    --theme-code-bg: #1A162B;
+    --theme-link: #06B6D4;
+    --theme-header: #8B5CF6;
+    --theme-font-interface: 'Play', 'SF Pro Text', -apple-system, sans-serif;
+    --theme-font-text: 'IBM Plex Sans', sans-serif;
+    --theme-font-monospace: 'JetBrains Mono', ui-monospace, monospace;
+    --theme-code-size: 0.875em;
+    --theme-p-spacing: 0.9rem;
+    --theme-indent: 0em;
+    --theme-line-pad-top: 0em;
+    --theme-line-pad-bottom: 0em;
+    --theme-line-height: 1.55;
+    --theme-line-width: 760px;
+    --theme-font-size: 16px;
+    --theme-text-align: left;
+    --theme-list-spacing: 0.075em;
+    --theme-sublist-spacing: 0.075em;
+    --theme-heading-spacing: 2.25rem;
+    --theme-heading-scale: 1.05;
+    --theme-link-decoration: none;
+    --theme-link-decoration-hover: underline;
+    --theme-fold-duration: 180ms;
+    --theme-table-header-bg: #1A162B;
+    --theme-table-header-color: #8B5CF6;
+    --theme-table-firstcol-bg: #151224;
+    --theme-table-firstcol-color: #06B6D4;
+}
+
+/* ==========================================
+   2. LIGHT MODE THEMES (Full Spectrum)
+   Note: cv-light-none defines nothing so Obsidian defaults stay intact.
+   ========================================== */
+body.theme-light.cv-light-dracula {
+    --theme-strong: #C25100;
+    --theme-em: #7A5B00;
+    --theme-code: #127A36;
+    --theme-code-bg: #EDF2F7;
+    --theme-link: #C51F6F;
+    --theme-header: #1C5A6A;
+    --theme-font-interface: 'Inter', 'SF Pro Text', -apple-system, sans-serif;
+    --theme-font-text: 'Inter', 'SF Pro Text', -apple-system, sans-serif;
+    --theme-font-monospace: 'JetBrains Mono', ui-monospace, monospace;
+    --theme-code-size: 0.875em;
+    --theme-p-spacing: 1rem;
+    --theme-indent: 0em;
+    --theme-line-pad-top: 0em;
+    --theme-line-pad-bottom: 0em;
+    --theme-line-height: 1.6;
+    --theme-line-width: 700px;
+    --theme-font-size: 16px;
+    --theme-text-align: left;
+    --theme-list-spacing: 0.1em;
+    --theme-sublist-spacing: 0.075em;
+    --theme-heading-spacing: 2.5rem;
+    --theme-heading-scale: 1;
+    --theme-link-decoration: none;
+    --theme-link-decoration-hover: underline;
+    --theme-fold-duration: 180ms;
+    --theme-table-header-bg: #EDF2F7;
+    --theme-table-header-color: #1C5A6A;
+    --theme-table-firstcol-bg: #F7FAFC;
+    --theme-table-firstcol-color: #C25100;
+}
+
+body.theme-light.cv-light-editorial {
+    --theme-strong: #111827;
+    --theme-em: #B45309;
+    --theme-code: #0F766E;
+    --theme-code-bg: #F3F0E8;
+    --theme-link: #2563EB;
+    --theme-header: #1E3A8A;
+    --theme-font-interface: 'Inter', 'SF Pro Text', -apple-system, sans-serif;
+    --theme-font-text: 'EB Garamond', serif;
+    --theme-font-monospace: 'IBM Plex Mono', ui-monospace, monospace;
+    --theme-code-size: 0.825em;
+    --theme-p-spacing: 0.6rem;
+    --theme-indent: 1.5em;
+    --theme-line-pad-top: 0em;
+    --theme-line-pad-bottom: 0em;
+    --theme-line-height: 1.7;
+    --theme-line-width: 660px;
+    --theme-font-size: 18px;
+    --theme-text-align: justify;
+    --theme-list-spacing: 0.125em;
+    --theme-sublist-spacing: 0.075em;
+    --theme-heading-spacing: 2.75rem;
+    --theme-heading-scale: 1.05;
+    --theme-link-decoration: underline;
+    --theme-link-decoration-hover: underline;
+    --theme-fold-duration: 180ms;
+    --theme-table-header-bg: #F3F0E8;
+    --theme-table-header-color: #1E3A8A;
+    --theme-table-firstcol-bg: #F9F7F2;
+    --theme-table-firstcol-color: #111827;
+}
+
+body.theme-light.cv-light-nordic {
+    --theme-strong: #1E293B;
+    --theme-em: #0F766E;
+    --theme-code: #0369A1;
+    --theme-code-bg: #E6EFF5;
+    --theme-link: #0284C7;
+    --theme-header: #0F172A;
+    --theme-font-interface: 'Inter', 'SF Pro Text', -apple-system, sans-serif;
+    --theme-font-text: 'Lora', serif;
+    --theme-font-monospace: 'JetBrains Mono', ui-monospace, monospace;
+    --theme-code-size: 0.85em;
+    --theme-p-spacing: 1rem;
+    --theme-indent: 0em;
+    --theme-line-pad-top: 0em;
+    --theme-line-pad-bottom: 0em;
+    --theme-line-height: 1.65;
+    --theme-line-width: 700px;
+    --theme-font-size: 16px;
+    --theme-text-align: left;
+    --theme-list-spacing: 0.1em;
+    --theme-sublist-spacing: 0.075em;
+    --theme-heading-spacing: 2.5rem;
+    --theme-heading-scale: 1;
+    --theme-link-decoration: none;
+    --theme-link-decoration-hover: underline;
+    --theme-fold-duration: 180ms;
+    --theme-table-header-bg: #E6EFF5;
+    --theme-table-header-color: #0F172A;
+    --theme-table-firstcol-bg: #F1F5F9;
+    --theme-table-firstcol-color: #1E293B;
+}
+
+body.theme-light.cv-light-warm {
+    --theme-strong: #451A03;
+    --theme-em: #B45309;
+    --theme-code: #15803D;
+    --theme-code-bg: #F5EFE6;
+    --theme-link: #BE185D;
+    --theme-header: #78350F;
+    --theme-font-interface: 'Inter', 'SF Pro Text', -apple-system, sans-serif;
+    --theme-font-text: 'Literata', serif;
+    --theme-font-monospace: 'IBM Plex Mono', ui-monospace, monospace;
+    --theme-code-size: 0.85em;
+    --theme-p-spacing: 0.8rem;
+    --theme-indent: 1.25em;
+    --theme-line-pad-top: 0em;
+    --theme-line-pad-bottom: 0em;
+    --theme-line-height: 1.7;
+    --theme-line-width: 680px;
+    --theme-font-size: 17px;
+    --theme-text-align: left;
+    --theme-list-spacing: 0.125em;
+    --theme-sublist-spacing: 0.075em;
+    --theme-heading-spacing: 2.5rem;
+    --theme-heading-scale: 1;
+    --theme-link-decoration: none;
+    --theme-link-decoration-hover: underline;
+    --theme-fold-duration: 180ms;
+    --theme-table-header-bg: #F5EFE6;
+    --theme-table-header-color: #78350F;
+    --theme-table-firstcol-bg: #FAF6F0;
+    --theme-table-firstcol-color: #451A03;
+}
+
+/* ==========================================
+   3. LAYER RESOLUTION: THEME vs. MANUAL OVERRIDES
+   ========================================== */
+body:not(.cv-use-overrides) {
+    --active-strong: var(--theme-strong);
+    --active-em: var(--theme-em);
+    --active-code: var(--theme-code);
+    --active-code-bg: var(--theme-code-bg);
+    --active-link: var(--theme-link);
+    --active-header: var(--theme-header);
+    --active-font-interface: var(--theme-font-interface);
+    --active-font-text: var(--theme-font-text);
+    --active-font-monospace: var(--theme-font-monospace);
+    --active-code-size: var(--theme-code-size);
+    --active-p-spacing: var(--theme-p-spacing);
+    --active-indent: var(--theme-indent);
+    --active-line-pad-top: var(--theme-line-pad-top);
+    --active-line-pad-bottom: var(--theme-line-pad-bottom);
+    --active-line-height: var(--theme-line-height);
+    --active-line-width: var(--theme-line-width);
+    --active-font-size: var(--theme-font-size);
+    --active-text-align: var(--theme-text-align);
+    --active-list-spacing: var(--theme-list-spacing);
+    --active-sublist-spacing: var(--theme-sublist-spacing);
+    --active-heading-spacing: var(--theme-heading-spacing);
+    --active-heading-scale: var(--theme-heading-scale);
+    --active-link-decoration: var(--theme-link-decoration);
+    --active-link-decoration-hover: var(--theme-link-decoration-hover);
+    --active-fold-duration: var(--theme-fold-duration);
+    --active-table-header-bg: var(--theme-table-header-bg);
+    --active-table-header-color: var(--theme-table-header-color);
+    --active-table-firstcol-bg: var(--theme-table-firstcol-bg);
+    --active-table-firstcol-color: var(--theme-table-firstcol-color);
+}
+
+body.cv-use-overrides {
+    --active-strong: var(--override-strong, var(--theme-strong));
+    --active-em: var(--override-em, var(--theme-em));
+    --active-code: var(--override-code, var(--theme-code));
+    --active-code-bg: var(--override-code-bg, var(--theme-code-bg));
+    --active-link: var(--override-link, var(--theme-link));
+    --active-header: var(--override-header, var(--theme-header));
+    --active-font-interface: var(--override-font-interface, var(--theme-font-interface));
+    --active-font-text: var(--override-font-text, var(--theme-font-text));
+    --active-font-monospace: var(--override-font-monospace, var(--theme-font-monospace));
+    --active-code-size: var(--override-code-size, var(--theme-code-size));
+    --active-p-spacing: var(--override-p-spacing, var(--theme-p-spacing));
+    --active-indent: var(--override-indent, var(--theme-indent));
+    --active-line-pad-top: var(--override-line-pad-top, var(--theme-line-pad-top));
+    --active-line-pad-bottom: var(--override-line-pad-bottom, var(--theme-line-pad-bottom));
+    --active-line-height: var(--override-line-height, var(--theme-line-height));
+    --active-line-width: var(--override-line-width, var(--theme-line-width));
+    --active-font-size: var(--override-font-size, var(--theme-font-size));
+    --active-text-align: var(--override-text-align, var(--theme-text-align));
+    --active-list-spacing: var(--override-list-spacing, var(--theme-list-spacing));
+    --active-sublist-spacing: var(--override-sublist-spacing, var(--theme-sublist-spacing));
+    --active-heading-spacing: var(--override-heading-spacing, var(--theme-heading-spacing));
+    --active-heading-scale: var(--override-heading-scale, var(--theme-heading-scale));
+    --active-link-decoration: var(--theme-link-decoration);
+    --active-link-decoration-hover: var(--theme-link-decoration-hover);
+    --active-fold-duration: var(--override-fold-duration, var(--theme-fold-duration));
+    --active-table-header-bg: var(--override-table-header-bg, var(--theme-table-header-bg));
+    --active-table-header-color: var(--override-table-header-color, var(--theme-table-header-color));
+    --active-table-firstcol-bg: var(--override-table-firstcol-bg, var(--theme-table-firstcol-bg));
+    --active-table-firstcol-color: var(--override-table-firstcol-color, var(--theme-table-firstcol-color));
+}
+
+body.cv-use-overrides.cv-link-none {
+    --active-link-decoration: none;
+    --active-link-decoration-hover: none;
+}
+
+body.cv-use-overrides.cv-link-hover {
+    --active-link-decoration: none;
+    --active-link-decoration-hover: underline;
+}
+
+body.cv-use-overrides.cv-link-always {
+    --active-link-decoration: underline;
+    --active-link-decoration-hover: underline;
+}
+
+/* ==========================================
+   4. APPLY TO OBSIDIAN
+   Applied directly on body so --font-interface, --font-monospace, and
+   all native variables take effect across the entire app (workspace,
+   editor, reading view, modals, and menus).
+   When Theme = Obsidian Default (None) and Manual Overrides = OFF,
+   none of these selectors match, leaving Obsidian 100% untouched.
+   ========================================== */
+body.theme-dark:not(.cv-dark-none),
+body.theme-light:not(.cv-light-none),
+body.theme-dark.cv-use-overrides,
+body.theme-light.cv-use-overrides {
+    --font-interface: var(--active-font-interface, var(--font-interface-override), var(--font-interface-theme), var(--default-font, '??'), var(--font-default));
+    --font-text: var(--active-font-text, var(--font-text-override), var(--font-text-theme), var(--font-default));
+    --font-monospace: var(--active-font-monospace, var(--font-monospace-override), var(--font-monospace-theme), var(--font-monospace-default));
+    --code-background: var(--active-code-bg, var(--background-primary-alt));
+    --code-size: var(--active-code-size, var(--font-smaller));
+    --p-spacing: var(--active-p-spacing, 1rem);
+    --line-height: var(--active-line-height, 1.5);
+    --line-height-normal: var(--active-line-height, 1.5);
+    --file-line-width: var(--active-line-width, 700px);
+    --font-text-size: var(--active-font-size, 1rem) !important;
+    --list-spacing: var(--active-list-spacing, 0.075em);
+    --heading-spacing: var(--active-heading-spacing, calc(var(--p-spacing) * 2.5));
+    --h1-size: calc(1.618em * var(--active-heading-scale, 1));
+    --h2-size: calc(1.462em * var(--active-heading-scale, 1));
+    --h3-size: calc(1.318em * var(--active-heading-scale, 1));
+    --h4-size: calc(1.188em * var(--active-heading-scale, 1));
+    --h5-size: calc(1.076em * var(--active-heading-scale, 1));
+    --h6-size: calc(1em * var(--active-heading-scale, 1));
+    --bold-color: var(--active-strong, inherit);
+    --italic-color: var(--active-em, inherit);
+    --code-normal: var(--active-code, var(--text-normal));
+    --link-color: var(--active-link, var(--text-accent));
+    --link-external-color: var(--active-link, var(--text-accent));
+    --link-decoration: var(--active-link-decoration, underline);
+    --link-decoration-hover: var(--active-link-decoration-hover, underline);
+    --link-external-decoration: var(--active-link-decoration, underline);
+    --link-external-decoration-hover: var(--active-link-decoration-hover, underline);
+    --h1-color: var(--active-header, inherit);
+    --h2-color: var(--active-header, inherit);
+    --h3-color: var(--active-header, inherit);
+    --h4-color: var(--active-header, inherit);
+    --h5-color: var(--active-header, inherit);
+    --h6-color: var(--active-header, inherit);
+}
+
+body.theme-dark:not(.cv-dark-none) .markdown-rendered p,
+body.theme-light:not(.cv-light-none) .markdown-rendered p,
+body.theme-dark.cv-use-overrides .markdown-rendered p,
+body.theme-light.cv-use-overrides .markdown-rendered p {
+    text-indent: var(--active-indent, 0);
+    padding-top: var(--active-line-pad-top, 0em);
+    padding-bottom: var(--active-line-pad-bottom, 0em);
+}
+
+@supports (text-indent: 1em each-line) {
+    body.theme-dark:not(.cv-dark-none) .markdown-rendered p,
+    body.theme-light:not(.cv-light-none) .markdown-rendered p,
+    body.theme-dark.cv-use-overrides .markdown-rendered p,
+    body.theme-light.cv-use-overrides .markdown-rendered p {
+        text-indent: var(--active-indent, 0) each-line;
+    }
+}
+
+body.theme-dark:not(.cv-dark-none) .markdown-source-view:not(.is-live-preview),
+body.theme-light:not(.cv-light-none) .markdown-source-view:not(.is-live-preview),
+body.theme-dark.cv-use-overrides .markdown-source-view:not(.is-live-preview),
+body.theme-light.cv-use-overrides .markdown-source-view:not(.is-live-preview) {
+    --p-spacing: var(--active-p-spacing, 1rem);
+}
+
+/* Match Live Preview bullet spacing to Reading view */
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides) .markdown-source-view.mod-cm6.is-live-preview .cm-formatting-list-ul {
+    padding-inline-end: 0.35em;
+}
+
+/* Separate spacing for nested/tabbed sublists */
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides) .markdown-rendered li :is(ul, ol) > li,
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides) .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line:not(.HyperMD-list-line-1) {
+    padding-top: var(--active-sublist-spacing, 0.075em);
+    padding-bottom: var(--active-sublist-spacing, 0.075em);
+}
+
+/* Match Heading Top Spacing across Reading view and Edit mode */
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides) .markdown-rendered div[class*="el-"] + div > :is(h1, h2, h3, h4, h5, h6) {
+    margin-top: var(--heading-spacing);
+}
+
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides) .markdown-source-view.mod-cm6 .cm-line.HyperMD-header {
+    padding-top: 0;
+}
+
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides) .markdown-source-view.mod-cm6 .cm-content > :not(.HyperMD-frontmatter):not(.cm-widgetBuffer) + .cm-line.HyperMD-header {
+    padding-top: calc(var(--heading-spacing) * 0.7);
+}
+
+body.theme-dark:not(.cv-dark-none) .markdown-rendered p > br,
+body.theme-light:not(.cv-light-none) .markdown-rendered p > br,
+body.theme-dark.cv-use-overrides .markdown-rendered p > br,
+body.theme-light.cv-use-overrides .markdown-rendered p > br {
+    content: "";
+    display: block;
+    margin-top: calc(var(--active-line-pad-top, 0em) + var(--active-line-pad-bottom, 0em));
+}
+
+body.theme-dark:not(.cv-dark-none) .markdown-source-view.mod-cm6 .cm-line:not(.HyperMD-header, .HyperMD-list-line, .HyperMD-quote, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout),
+body.theme-light:not(.cv-light-none) .markdown-source-view.mod-cm6 .cm-line:not(.HyperMD-header, .HyperMD-list-line, .HyperMD-quote, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout),
+body.theme-dark.cv-use-overrides .markdown-source-view.mod-cm6 .cm-line:not(.HyperMD-header, .HyperMD-list-line, .HyperMD-quote, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout),
+body.theme-light.cv-use-overrides .markdown-source-view.mod-cm6 .cm-line:not(.HyperMD-header, .HyperMD-list-line, .HyperMD-quote, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout) {
+    text-indent: var(--active-indent, 0);
+}
+
+body.theme-dark:not(.cv-dark-none) .markdown-source-view.mod-cm6 .cm-line:not(.HyperMD-header, .HyperMD-list-line, .HyperMD-quote, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout),
+body.theme-light:not(.cv-light-none) .markdown-source-view.mod-cm6 .cm-line:not(.HyperMD-header, .HyperMD-list-line, .HyperMD-quote, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout),
+body.theme-dark.cv-use-overrides .markdown-source-view.mod-cm6 .cm-line:not(.HyperMD-header, .HyperMD-list-line, .HyperMD-quote, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout),
+body.theme-light.cv-use-overrides .markdown-source-view.mod-cm6 .cm-line:not(.HyperMD-header, .HyperMD-list-line, .HyperMD-quote, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout) {
+    padding-top: var(--active-line-pad-top, 0em);
+    padding-bottom: var(--active-line-pad-bottom, 0em);
+}
+
+body.theme-dark:not(.cv-dark-none) .markdown-rendered p,
+body.theme-light:not(.cv-light-none) .markdown-rendered p,
+body.theme-dark.cv-use-overrides .markdown-rendered p,
+body.theme-light.cv-use-overrides .markdown-rendered p,
+body.theme-dark:not(.cv-dark-none) .markdown-source-view.mod-cm6 .cm-line:not(.HyperMD-header, .HyperMD-codeblock),
+body.theme-light:not(.cv-light-none) .markdown-source-view.mod-cm6 .cm-line:not(.HyperMD-header, .HyperMD-codeblock),
+body.theme-dark.cv-use-overrides .markdown-source-view.mod-cm6 .cm-line:not(.HyperMD-header, .HyperMD-codeblock),
+body.theme-light.cv-use-overrides .markdown-source-view.mod-cm6 .cm-line:not(.HyperMD-header, .HyperMD-codeblock) {
+    text-align: var(--active-text-align, start);
+}
+
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides) .markdown-source-view.mod-cm6 .cm-table-widget .cm-line:not(.HyperMD-codeblock),
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides) .markdown-rendered table p {
+    text-indent: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    text-align: inherit;
+}
+
+/* Snappy unfold reveal animation (0ms = instant) */
+@keyframes cv-unfold-reveal {
+    from {
+        opacity: 0;
+        transform: translateY(-5px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    :is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides) .collapse-indicator svg.svg-icon {
+        transition: transform var(--active-fold-duration, 0ms) cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    :is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides) .markdown-preview-sizer > div[class*="el-"],
+    :is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides) .markdown-rendered li > :is(ul, ol),
+    :is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides) .markdown-source-view.mod-cm6 .cm-content > :not(.cm-active) {
+        animation: cv-unfold-reveal var(--active-fold-duration, 0ms) cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+}
+
+/* Toggle-able Table Styling (Alignment, Header, First Column, Zebra Stripes, Row Hover) */
+body.cv-use-overrides.cv-table-align-style.cv-td-halign-left :is(.markdown-rendered, .cm-table-widget) table :is(th, td) {
+    text-align: left;
+}
+
+body.cv-use-overrides.cv-table-align-style.cv-td-halign-center :is(.markdown-rendered, .cm-table-widget) table :is(th, td) {
+    text-align: center;
+}
+
+body.cv-use-overrides.cv-table-align-style.cv-td-halign-right :is(.markdown-rendered, .cm-table-widget) table :is(th, td) {
+    text-align: right;
+}
+
+body.cv-use-overrides.cv-table-align-style.cv-td-halign-justify :is(.markdown-rendered, .cm-table-widget) table :is(th, td) {
+    text-align: justify;
+}
+
+body.cv-use-overrides.cv-table-align-style.cv-td-valign-top :is(.markdown-rendered, .cm-table-widget) table :is(th, td) {
+    vertical-align: top;
+}
+
+body.cv-use-overrides.cv-table-align-style.cv-td-valign-top .cm-table-widget table :is(th, td) > .table-cell-wrapper {
+    align-content: start;
+}
+
+body.cv-use-overrides.cv-table-align-style.cv-td-valign-middle :is(.markdown-rendered, .cm-table-widget) table :is(th, td) {
+    vertical-align: middle;
+}
+
+body.cv-use-overrides.cv-table-align-style.cv-td-valign-middle .cm-table-widget table :is(th, td) > .table-cell-wrapper {
+    align-content: center;
+}
+
+body.cv-use-overrides.cv-table-align-style.cv-td-valign-bottom :is(.markdown-rendered, .cm-table-widget) table :is(th, td) {
+    vertical-align: bottom;
+}
+
+body.cv-use-overrides.cv-table-align-style.cv-td-valign-bottom .cm-table-widget table :is(th, td) > .table-cell-wrapper {
+    align-content: end;
+}
+
+body.cv-use-overrides.cv-table-firstcol-style.cv-fc-halign-left :is(.markdown-rendered, .cm-table-widget) table thead th:where(:first-child) {
+    text-align: left;
+}
+
+body.cv-use-overrides.cv-table-firstcol-style.cv-fc-halign-center :is(.markdown-rendered, .cm-table-widget) table thead th:where(:first-child) {
+    text-align: center;
+}
+
+body.cv-use-overrides.cv-table-firstcol-style.cv-fc-halign-right :is(.markdown-rendered, .cm-table-widget) table thead th:where(:first-child) {
+    text-align: right;
+}
+
+body.theme-light.cv-use-overrides.cv-table-header-style {
+    --cv-th-bg-fallback: #E6EFF5;
+    --cv-th-color-fallback: #0F172A;
+}
+
+body.theme-dark.cv-use-overrides.cv-table-header-style {
+    --cv-th-bg-fallback: #252B37;
+    --cv-th-color-fallback: #E2E8F0;
+}
+
+body.cv-use-overrides.cv-table-header-style :is(.markdown-rendered, .cm-table-widget) table thead th {
+    background-color: var(--active-table-header-bg, var(--cv-th-bg-fallback));
+    color: var(--active-table-header-color, var(--cv-th-color-fallback));
+    font-size: var(--override-table-header-size, 0.9em);
+    border-bottom: 2px solid var(--table-border-color);
+}
+
+body.cv-use-overrides.cv-table-header-style.cv-table-header-uppercase :is(.markdown-rendered, .cm-table-widget) table thead th {
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+body.cv-use-overrides.cv-table-header-style.cv-th-halign-left :is(.markdown-rendered, .cm-table-widget) table thead th {
+    text-align: left;
+}
+
+body.cv-use-overrides.cv-table-header-style.cv-th-halign-center :is(.markdown-rendered, .cm-table-widget) table thead th {
+    text-align: center;
+}
+
+body.cv-use-overrides.cv-table-header-style.cv-th-halign-right :is(.markdown-rendered, .cm-table-widget) table thead th {
+    text-align: right;
+}
+
+body.cv-use-overrides.cv-table-header-style.cv-th-valign-top :is(.markdown-rendered, .cm-table-widget) table thead th {
+    vertical-align: top;
+}
+
+body.cv-use-overrides.cv-table-header-style.cv-th-valign-top .cm-table-widget table thead th > .table-cell-wrapper {
+    align-content: start;
+}
+
+body.cv-use-overrides.cv-table-header-style.cv-th-valign-middle :is(.markdown-rendered, .cm-table-widget) table thead th {
+    vertical-align: middle;
+}
+
+body.cv-use-overrides.cv-table-header-style.cv-th-valign-middle .cm-table-widget table thead th > .table-cell-wrapper {
+    align-content: center;
+}
+
+body.cv-use-overrides.cv-table-header-style.cv-th-valign-bottom :is(.markdown-rendered, .cm-table-widget) table thead th {
+    vertical-align: bottom;
+}
+
+body.cv-use-overrides.cv-table-header-style.cv-th-valign-bottom .cm-table-widget table thead th > .table-cell-wrapper {
+    align-content: end;
+}
+
+body.cv-use-overrides.cv-table-striped :is(.markdown-rendered, .cm-table-widget) table tbody tr:nth-child(even) {
+    background-color: rgba(128, 128, 128, 0.06);
+}
+
+body.theme-light.cv-use-overrides.cv-table-firstcol-style {
+    --cv-fc-bg-fallback: #F1F5F9;
+    --cv-fc-color-fallback: #1E293B;
+}
+
+body.theme-dark.cv-use-overrides.cv-table-firstcol-style {
+    --cv-fc-bg-fallback: #1E242E;
+    --cv-fc-color-fallback: #99C7D1;
+}
+
+body.cv-use-overrides.cv-table-firstcol-style :is(.markdown-rendered, .cm-table-widget) table tbody td:first-child {
+    background-color: var(--active-table-firstcol-bg, var(--cv-fc-bg-fallback));
+    color: var(--active-table-firstcol-color, var(--cv-fc-color-fallback));
+    font-weight: var(--override-table-firstcol-weight, 600);
+    border-inline-end: 2px solid var(--table-border-color);
+}
+
+body.cv-use-overrides.cv-table-firstcol-style.cv-fc-halign-left :is(.markdown-rendered, .cm-table-widget) table tbody td:first-child {
+    text-align: left;
+}
+
+body.cv-use-overrides.cv-table-firstcol-style.cv-fc-halign-center :is(.markdown-rendered, .cm-table-widget) table tbody td:first-child {
+    text-align: center;
+}
+
+body.cv-use-overrides.cv-table-firstcol-style.cv-fc-halign-right :is(.markdown-rendered, .cm-table-widget) table tbody td:first-child {
+    text-align: right;
+}
+
+body.cv-use-overrides.cv-table-firstcol-style.cv-fc-valign-top :is(.markdown-rendered, .cm-table-widget) table tbody td:first-child {
+    vertical-align: top;
+}
+
+body.cv-use-overrides.cv-table-firstcol-style.cv-fc-valign-top .cm-table-widget table tbody td:first-child > .table-cell-wrapper {
+    align-content: start;
+}
+
+body.cv-use-overrides.cv-table-firstcol-style.cv-fc-valign-middle :is(.markdown-rendered, .cm-table-widget) table tbody td:first-child {
+    vertical-align: middle;
+}
+
+body.cv-use-overrides.cv-table-firstcol-style.cv-fc-valign-middle .cm-table-widget table tbody td:first-child > .table-cell-wrapper {
+    align-content: center;
+}
+
+body.cv-use-overrides.cv-table-firstcol-style.cv-fc-valign-bottom :is(.markdown-rendered, .cm-table-widget) table tbody td:first-child {
+    vertical-align: bottom;
+}
+
+body.cv-use-overrides.cv-table-firstcol-style.cv-fc-valign-bottom .cm-table-widget table tbody td:first-child > .table-cell-wrapper {
+    align-content: end;
+}
+
+body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) table tbody tr:hover {
+    background-color: rgba(128, 128, 128, 0.12);
+}
