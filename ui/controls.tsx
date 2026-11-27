@@ -10,18 +10,23 @@ export function Select({
   label,
   options,
   initialValue,
+  selectedValue,
   mutedValue,
+  markedValues,
   showModifiedIndicator,
   onChange,
 }: {
   label: string;
   options: Record<string, string>;
   initialValue: string;
+  selectedValue?: string;
   mutedValue?: string;
+  markedValues?: string[];
   showModifiedIndicator?: boolean;
   onChange: (value: string) => void;
 }) {
-  const [value, setValue] = useState(initialValue);
+  const [localValue, setValue] = useState(initialValue);
+  const value = selectedValue ?? localValue;
   return (
     <SelectPrimitive.Root
       items={options}
@@ -29,7 +34,7 @@ export function Select({
       value={value}
       onValueChange={(next) => {
         if (next === null) return;
-        setValue(next);
+        if (selectedValue === undefined) setValue(next);
         onChange(next);
       }}
     >
@@ -46,7 +51,10 @@ export function Select({
             <SelectPrimitive.List>
               {Object.entries(options).map(([id, name]) => (
                 <SelectPrimitive.Item key={id} value={id} className="cv-ui-select-item" data-muted={id === mutedValue || undefined} data-slot="select-item">
-                  <SelectPrimitive.ItemText>{name}</SelectPrimitive.ItemText>
+                  <SelectPrimitive.ItemText className="cv-ui-select-caption">
+                    {markedValues?.includes(id) && <span className="cv-panel-preset-dot cv-panel-preset-option-dot" aria-hidden="true" />}
+                    {name}
+                  </SelectPrimitive.ItemText>
                   <SelectPrimitive.ItemIndicator className="cv-ui-select-check">✓</SelectPrimitive.ItemIndicator>
                 </SelectPrimitive.Item>
               ))}

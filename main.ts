@@ -82,6 +82,7 @@ interface CustomVisualsSettings extends PresetValues {
   savedPresets: Record<string, SavedPreset>;
   deletedPresets: string[];
   presetDrafts: Record<string, PresetPatch>;
+  presetSelectionVersion: 1;
 }
 
 const DEFAULT_PRESET_VALUES: PresetValues = {
@@ -141,12 +142,18 @@ const DEFAULT_SETTINGS: CustomVisualsSettings = {
   savedPresets: {},
   deletedPresets: [],
   presetDrafts: {},
+  presetSelectionVersion: 1,
 };
 
 const presetKeys = Object.keys(DEFAULT_PRESET_VALUES) as (keyof PresetValues)[];
 const paletteKey = (mode: ColorMode) => mode === "dark" ? "darkPalette" : "lightPalette";
 const colorMode = (): ColorMode => document.body.classList.contains("theme-dark") ? "dark" : "light";
 const obsidianPreset = (mode: ColorMode) => `cv-${mode}-none`;
+
+const editedSuffix = "::edited";
+const isEditedPreset = (id: string) => id.endsWith(editedSuffix);
+const originalPreset = (id: string) => isEditedPreset(id) ? id.slice(0, -editedSuffix.length) : id;
+const editedPreset = (id: string) => `${id}${editedSuffix}`;
 
 function getPresetPatch(values: PresetValues, baseline: PresetValues, mode: ColorMode): PresetPatch {
   return Object.fromEntries(presetKeys.flatMap((key) => {
@@ -298,8 +305,10 @@ export default class CustomVisualsPlugin extends Plugin {
     // Re-sync themed color overrides whenever Obsidian switches dark/light mode
     this.registerEvent(
       this.app.workspace.on("css-change", () => {
-        this.rememberDraft();
-        this.openPreset(colorMode());
+        if (this.workingMode === colorMode()) {
+          this.rememberDraft();
+          this.openPreset(colorMode());
+        }
         this.applySettings();
         this.refreshOpenPanel();
       })
@@ -359,16 +368,21 @@ export default class CustomVisualsPlugin extends Plugin {
   }
 
   presetOptions(mode: ColorMode): Record<string, string> {
-    const { savedPresets, deletedPresets } = this.settings;
+    const { savedPresets, deletedPresets, presetDrafts } = this.settings;
     const builtIns = mode === "dark" ? DARK_PALETTES : LIGHT_PALETTES;
-    return {
+    const clean = {
       ...Object.fromEntries(Object.entries(builtIns).filter(([id]) => !deletedPresets.includes(id) || id === obsidianPreset(mode))),
       ...Object.fromEntries(Object.entries(savedPresets).filter(([, preset]) => preset.mode === mode).map(([id, preset]) => [id, preset.name])),
     };
+    const edited = Object.entries(clean)
+      .filter(([id]) => Object.keys(presetDrafts[id] ?? {}).length > 0)
+      .map(([id, name]) => [editedPreset(id), `${name} (edited)`]);
+    return { ...clean, ...Object.fromEntries(edited) };
   }
 
   basePreset(id: string): string {
-    return this.settings.savedPresets[id]?.base ?? id;
+    const original = originalPreset(id);
+    return this.settings.savedPresets[original]?.base ?? original;
   }
 
   private factoryValues(id: string, mode: ColorMode): PresetValues {
@@ -395,17 +409,26 @@ export default class CustomVisualsPlugin extends Plugin {
   private openPreset(mode: ColorMode) {
     const id = this.settings[paletteKey(mode)];
     this.baseValues = this.factoryValues(this.basePreset(id), mode);
-    this.presetBaseline = { ...this.baseValues, ...structuredClone(this.settings.savedPresets[id]?.values ?? {}) };
-    Object.assign(this.settings, structuredClone({ ...this.presetBaseline, ...this.settings.presetDrafts[id] }));
+    const original = originalPreset(id);
+    this.presetBaseline = { ...this.baseValues, ...structuredClone(this.settings.savedPresets[original]?.values ?? {}) };
+    const draft = isEditedPreset(id) ? this.settings.presetDrafts[original] : undefined;
+    Object.assign(this.settings, structuredClone({ ...this.presetBaseline, ...draft }));
     this.workingMode = mode;
   }
 
   private rememberDraft() {
     if (!this.workingMode) return;
-    const id = this.settings[paletteKey(this.workingMode)];
+    const key = paletteKey(this.workingMode);
+    const id = this.settings[key];
+    const original = originalPreset(id);
     const draft = this.currentDraft();
-    if (Object.keys(draft).length) this.settings.presetDrafts[id] = structuredClone(draft);
-    else delete this.settings.presetDrafts[id];
+    if (Object.keys(draft).length) {
+      this.settings.presetDrafts[original] = structuredClone(draft);
+      this.settings[key] = editedPreset(original);
+    } else if (isEditedPreset(id)) {
+      delete this.settings.presetDrafts[original];
+      this.settings[key] = original;
+    }
   }
 
   currentBaseline(): PresetValues {
@@ -435,40 +458,57 @@ export default class CustomVisualsPlugin extends Plugin {
   }
 
   async selectPreset(mode: ColorMode, id: string) {
-    if (!Object.prototype.hasOwnProperty.call(this.presetOptions(mode), id)) return;
     this.rememberDraft();
+    if (!Object.prototype.hasOwnProperty.call(this.presetOptions(mode), id)) return;
     this.settings[paletteKey(mode)] = id;
+    if (mode === colorMode()) this.settings.useOverrides = isEditedPreset(id);
     this.openPreset(colorMode());
     await this.saveSettings();
   }
 
-  async savePreset(name: string) {
-    const mode = colorMode();
-    const selected = this.settings[paletteKey(mode)];
+  async savePreset(name: string, mode: ColorMode, source: string, startEditing: boolean) {
+    this.rememberDraft();
+    if (!Object.prototype.hasOwnProperty.call(this.presetOptions(mode), source)) return false;
+    const original = originalPreset(source);
     const id = `cv-custom-${crypto.randomUUID()}`;
     this.settings.savedPresets[id] = {
-      name, mode, base: this.basePreset(selected), values: structuredClone(this.effectivePatch()),
+      name,
+      mode,
+      base: this.basePreset(original),
+      values: structuredClone({
+        ...this.settings.savedPresets[original]?.values,
+        ...(isEditedPreset(source) ? this.settings.presetDrafts[original] : undefined),
+      }),
     };
-    delete this.settings.presetDrafts[selected];
     this.settings[paletteKey(mode)] = id;
-    this.openPreset(mode);
+    if (mode === colorMode()) this.settings.useOverrides = startEditing;
+    this.openPreset(colorMode());
     await this.saveSettings();
+    return true;
   }
 
   async deletePreset(mode: ColorMode, id: string) {
-    if (id === obsidianPreset(mode) || !Object.prototype.hasOwnProperty.call(this.presetOptions(mode), id)) return;
     this.rememberDraft();
-    if (this.settings.savedPresets[id]) delete this.settings.savedPresets[id];
-    else this.settings.deletedPresets.push(id);
-    delete this.settings.presetDrafts[id];
-    if (this.settings[paletteKey(mode)] === id) this.settings[paletteKey(mode)] = obsidianPreset(mode);
+    if (id === obsidianPreset(mode) || !Object.prototype.hasOwnProperty.call(this.presetOptions(mode), id)) return;
+    const original = originalPreset(id);
+    const key = paletteKey(mode);
+    const deletingEdits = isEditedPreset(id);
+    if (!deletingEdits) {
+      if (this.settings.savedPresets[id]) delete this.settings.savedPresets[id];
+      else this.settings.deletedPresets.push(id);
+    }
+    delete this.settings.presetDrafts[original];
+    if (this.settings[key] === id || (!deletingEdits && originalPreset(this.settings[key]) === id)) {
+      this.settings[key] = deletingEdits ? original : obsidianPreset(mode);
+      if (mode === colorMode()) this.settings.useOverrides = false;
+    }
     this.openPreset(colorMode());
     await this.saveSettings();
   }
 
   async resetPresetLibrary() {
     Object.assign(this.settings, {
-      savedPresets: {}, deletedPresets: [], presetDrafts: {},
+      savedPresets: {}, deletedPresets: [], presetDrafts: {}, useOverrides: false,
       darkPalette: DEFAULT_SETTINGS.darkPalette, lightPalette: DEFAULT_SETTINGS.lightPalette,
     });
     this.openPreset(colorMode());
@@ -488,12 +528,20 @@ export default class CustomVisualsPlugin extends Plugin {
       if (!Object.prototype.hasOwnProperty.call(this.presetOptions(mode), id)) this.settings[key] = obsidianPreset(mode);
       const imported = this.settings.savedPresets[`cv-custom-legacy-${mode}`];
       if (imported?.name === "Previous manual overrides") imported.name = "Imported Settings";
-      if (loaded.presetDrafts) continue;
+      if (loaded.presetDrafts) {
+        if (!loaded.presetSelectionVersion && Object.keys(this.settings.presetDrafts[id] ?? {}).length) {
+          this.settings[key] = editedPreset(id);
+        }
+        continue;
+      }
       const legacy = Object.fromEntries(Object.entries(loaded).filter(([, value]) => value !== "initial"));
       const base = this.factoryValues(this.settings[key], mode);
       const patch = getPresetPatch({ ...base, ...legacy }, base, mode);
       if (this.settings.useOverrides) {
-        this.settings.presetDrafts[this.settings[key]] = patch;
+        if (Object.keys(patch).length) {
+          this.settings.presetDrafts[this.settings[key]] = patch;
+          this.settings[key] = editedPreset(this.settings[key]);
+        }
       } else {
         // Older versions kept edits on disk while their override switch was off.
         const edited = getPresetPatch({ ...DEFAULT_PRESET_VALUES, ...legacy }, DEFAULT_PRESET_VALUES, mode);
@@ -508,8 +556,8 @@ export default class CustomVisualsPlugin extends Plugin {
   }
 
   async saveSettings(refreshPanel = true) {
-    this.applySettings();
     this.rememberDraft();
+    this.applySettings();
     const snapshot = structuredClone(this.settings);
     const save = this.pendingSave.then(() => this.saveData(snapshot));
     this.pendingSave = save.catch(() => {});
@@ -549,6 +597,7 @@ export default class CustomVisualsPlugin extends Plugin {
     if (this.workingMode !== mode) {
       this.rememberDraft();
       this.openPreset(mode);
+      s.useOverrides = isEditedPreset(s[paletteKey(mode)]);
     }
 
     body.classList.add(this.basePreset(s.darkPalette), this.basePreset(s.lightPalette));
@@ -629,6 +678,7 @@ class CustomVisualsSidePanelView extends ItemView {
   private readonly panelId = `cv-panel-${CustomVisualsSidePanelView.nextPanelId++}`;
   plugin: CustomVisualsPlugin;
   private controlsRoot: Root | null = null;
+  private updatePresetPicker: (() => void) | null = null;
   private openSections: Record<string, boolean> = {
     colors: true,
     typography: false,
@@ -661,9 +711,11 @@ class CustomVisualsSidePanelView extends ItemView {
   async onClose() {
     this.controlsRoot?.unmount();
     this.controlsRoot = null;
+    this.updatePresetPicker = null;
   }
 
   syncPresetPreview() {
+    this.updatePresetPicker?.();
     const preview = this.contentEl.querySelector<HTMLElement>(".cv-panel-preset-preview");
     const header = this.contentEl.querySelector<HTMLElement>(".cv-panel-preset-picker");
     if (preview) this.plugin.updatePresetPreview(preview);
@@ -684,6 +736,7 @@ class CustomVisualsSidePanelView extends ItemView {
     const root = this.controlsRoot;
     if (!root) return;
 
+    this.updatePresetPicker = null;
     const container = this.contentEl;
     const scrollTop = container.scrollTop;
     // Dispose the previous controls (including open select popups) before removing their hosts.
@@ -1033,7 +1086,6 @@ class CustomVisualsSidePanelView extends ItemView {
     const presetLabel = "Preset";
     appendSettingIcon(selection, presetLabel);
     const selectedPreset = s[paletteKey(modeKey)];
-    const paletteOptions = this.plugin.presetOptions(modeKey);
     const presetHost = selection.createDiv({ cls: "cv-panel-select-host" });
 
     const preview = presets.createDiv({
@@ -1051,34 +1103,63 @@ class CustomVisualsSidePanelView extends ItemView {
     sample.createEl("code", { text: "trail.md" });
     sample.append(".");
 
-    mountControl(presetHost, createElement(Select, {
+    const pickerSlot = controls.length;
+    const presetPicker = (value: string, options: Record<string, string>) => createElement(Select, {
       label: presetLabel,
-      options: paletteOptions,
-      initialValue: selectedPreset,
+      options,
+      initialValue: value,
+      selectedValue: value,
       mutedValue: obsidianPreset(modeKey),
       showModifiedIndicator: true,
-      onChange: (value: string) => void this.plugin.selectPreset(modeKey, value),
-    }));
+      markedValues: Object.keys(options).filter(isEditedPreset),
+      onChange: (id: string) => void this.plugin.selectPreset(modeKey, id),
+    });
+    const initialOptions = this.plugin.presetOptions(modeKey);
+    let pickerState = JSON.stringify([selectedPreset, initialOptions]);
+    mountControl(presetHost, presetPicker(selectedPreset, initialOptions));
 
     selection.createSpan({ cls: "cv-panel-preset-status", attr: { role: "status" } });
+    const createPreset = selection.createEl("button", {
+      cls: "cv-panel-mini-reset",
+      attr: { type: "button", "aria-label": "New preset", title: "New preset" },
+    });
+    setIcon(createPreset, "plus");
+    createPreset.addEventListener("click", () => new PresetNameModal(this.plugin, modeKey).open());
+
     const savePreset = selection.createEl("button", {
       cls: "cv-panel-mini-reset cv-panel-preset-save",
       attr: { type: "button", "aria-label": "Save as preset", title: "Save as preset", hidden: "" },
     });
     setIcon(savePreset, "save");
-    savePreset.addEventListener("click", () => new PresetNameModal(this.plugin).open());
-    if (selectedPreset !== obsidianPreset(modeKey)) {
-      const name = paletteOptions[selectedPreset];
-      const remove = selection.createEl("button", {
-        cls: "cv-panel-mini-reset",
-        attr: { type: "button", title: `Delete ${name}`, "aria-label": `Delete ${name}` },
-      });
-      setIcon(remove, "trash-2");
-      remove.addEventListener("click", () => new PresetConfirmModal(
-        this.app, `Delete “${name}”?`, "This removes the preset and its manual changes.", "Delete preset",
-        () => this.plugin.deletePreset(modeKey, selectedPreset),
-      ).open());
-    }
+    savePreset.addEventListener("click", () => new PresetNameModal(this.plugin, modeKey, s[paletteKey(modeKey)]).open());
+
+    const remove = selection.createEl("button", { cls: "cv-panel-mini-reset", attr: { type: "button" } });
+    setIcon(remove, "trash-2");
+    const updateDeleteButton = (id: string, name: string) => {
+      remove.hidden = id === obsidianPreset(modeKey);
+      remove.title = `Delete ${name}`;
+      remove.setAttribute("aria-label", remove.title);
+    };
+    updateDeleteButton(selectedPreset, initialOptions[selectedPreset]);
+    remove.addEventListener("click", () => {
+      const id = s[paletteKey(modeKey)];
+      const name = this.plugin.presetOptions(modeKey)[id];
+      const message = isEditedPreset(id) ? "This removes the edited version." : "This removes the preset and its manual changes.";
+      new PresetConfirmModal(this.app, `Delete “${name}”?`, message, "Delete preset",
+        () => this.plugin.deletePreset(modeKey, id),
+      ).open();
+    });
+
+    this.updatePresetPicker = () => {
+      const value = s[paletteKey(modeKey)];
+      const options = this.plugin.presetOptions(modeKey);
+      const state = JSON.stringify([value, options]);
+      if (state === pickerState) return;
+      pickerState = state;
+      updateDeleteButton(value, options[value]);
+      controls[pickerSlot] = createPortal(presetPicker(value, options), presetHost, String(pickerSlot));
+      root.render([...controls]);
+    };
     this.syncPresetPreview();
 
     // Master Manual Overrides Toggle
@@ -1327,23 +1408,33 @@ class CustomVisualsSidePanelView extends ItemView {
 }
 
 class PresetNameModal extends Modal {
-  constructor(private plugin: CustomVisualsPlugin) {
+  constructor(private plugin: CustomVisualsPlugin, private mode: ColorMode, private source?: string) {
     super(plugin.app);
   }
 
   onOpen() {
-    this.setTitle("Save as preset");
+    const creating = this.source === undefined;
+    this.setTitle(creating ? "New preset" : "Save as preset");
     const form = this.contentEl.createEl("form", { cls: "cv-preset-name-form" });
     const label = form.createEl("label", { text: "Preset name" });
     const input = label.createEl("input", { type: "text", attr: { required: "", maxlength: "80" } });
+    let base: HTMLSelectElement | undefined;
+    if (creating) {
+      const baseLabel = form.createEl("label", { text: "Base preset" });
+      base = baseLabel.createEl("select", { cls: "dropdown" });
+      base.createEl("option", { value: obsidianPreset(this.mode), text: "Obsidian Default" });
+      for (const [id, name] of Object.entries(this.plugin.presetOptions(this.mode))) {
+        if (id !== obsidianPreset(this.mode)) base.createEl("option", { value: id, text: name });
+      }
+    }
     const actions = form.createDiv({ cls: "cv-panel-reset-actions" });
     actions.createEl("button", { text: "Cancel", attr: { type: "button" } }).onclick = () => this.close();
-    const save = actions.createEl("button", { text: "Save preset", cls: "mod-cta", attr: { type: "submit" } });
+    const save = actions.createEl("button", { text: creating ? "Create preset" : "Save preset", cls: "mod-cta", attr: { type: "submit" } });
     input.addEventListener("input", () => input.setCustomValidity(""));
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       const name = input.value.trim();
-      const names = Object.values(this.plugin.presetOptions(colorMode()));
+      const names = Object.values(this.plugin.presetOptions(this.mode));
       if (!name || names.some((existing) => existing.toLowerCase() === name.toLowerCase())) {
         input.setCustomValidity(name ? "A preset with that name already exists." : "Enter a preset name.");
         input.reportValidity();
@@ -1351,8 +1442,13 @@ class PresetNameModal extends Modal {
       }
       save.disabled = true;
       try {
-        await this.plugin.savePreset(name);
-        this.close();
+        const source = this.source ?? (base?.value || obsidianPreset(this.mode));
+        if (await this.plugin.savePreset(name, this.mode, source, creating)) {
+          this.close();
+        } else {
+          input.setCustomValidity("The base preset is no longer available.");
+          input.reportValidity();
+        }
       } finally {
         save.disabled = false;
       }
@@ -1399,76 +1495,12 @@ class CustomVisualsSettingTab extends PluginSettingTab {
     containerEl.empty();
 
     const s = this.plugin.settings;
-    const isDark = document.body.classList.contains("theme-dark");
-    const defaults = this.plugin.currentBaseline();
 
-    const addDropdown = (
-      name: string,
-      options: Record<string, string>,
-      get: () => string,
-      set: (v: string) => void
-    ) => {
-      new Setting(containerEl).setName(name).addDropdown((dd) => {
-        const current = get();
-        const choices = Object.prototype.hasOwnProperty.call(options, current) ? options : { ...options, [current]: "Preset value" };
-        dd.addOptions(choices).setValue(current).onChange(async (v) => {
-          set(v);
-          await this.plugin.saveSettings();
-        });
-      });
-    };
-
-    const addSlider = (
-      name: string,
-      min: number,
-      max: number,
-      step: number,
-      get: () => number,
-      set: (v: number) => void
-    ) => {
-      new Setting(containerEl).setName(name).addSlider((sl) => {
-        sl.setLimits(min, max, step)
-          .setValue(get())
-          .setDynamicTooltip()
-          .onChange(async (v) => {
-            set(v);
-            await this.plugin.saveSettings();
-          });
-      });
-    };
-
-    const addThemedColor = (
-      name: string,
-      get: () => ThemedColor,
-      def: ThemedColor
-    ) => {
-      const modeKey = isDark ? "dark" : "light";
-      new Setting(containerEl)
-        .setName(`${name} (${isDark ? "Dark" : "Light"})`)
-        .addColorPicker((cp) => {
-          cp.setValue(get()[modeKey]).onChange(async (v) => {
-            get()[modeKey] = v;
-            await this.plugin.saveSettings();
-          });
-        })
-        .addExtraButton((btn) => {
-          btn
-            .setIcon("rotate-ccw")
-            .setTooltip("Reset to default")
-            .onClick(async () => {
-              get()[modeKey] = def[modeKey];
-              await this.plugin.saveSettings();
-              this.display();
-            });
-        });
-    };
-
-    // Quick Side Panel button
     new Setting(containerEl)
-      .setName("Side Panel GUI")
-      .setDesc("Open the live-tuning side panel in the right sidebar.")
+      .setName("Custom Visuals sidebar")
+      .setDesc("Open the sidebar to select and edit presets.")
       .addButton((btn) => {
-        btn.setButtonText("Open Side Panel").setCta().onClick(() => {
+        btn.setButtonText("Open sidebar").setCta().onClick(() => {
           this.plugin.activateSidePanel();
         });
       });
@@ -1483,17 +1515,6 @@ class CustomVisualsSettingTab extends PluginSettingTab {
         });
       });
 
-    new Setting(containerEl).setName("Theme Presets").setHeading();
-    for (const mode of ["dark", "light"] as const) {
-      new Setting(containerEl)
-        .setName(mode === "dark" ? "Dark Mode Theme" : "Light Mode Theme")
-        .addDropdown((dropdown) => {
-          dropdown.addOptions(this.plugin.presetOptions(mode)).setValue(s[paletteKey(mode)]).onChange(async (id) => {
-            await this.plugin.selectPreset(mode, id);
-            this.display();
-          });
-        });
-    }
     new Setting(containerEl)
       .setName("Restore factory presets")
       .setDesc("Restore the original preset list and remove custom presets and preset edits.")
@@ -1503,195 +1524,5 @@ class CustomVisualsSettingTab extends PluginSettingTab {
           this.display();
         }).open();
       }));
-
-    // 2. Manual Overrides
-    new Setting(containerEl).setName("Manual Overrides").setHeading();
-    new Setting(containerEl)
-      .setName("Enable Manual Overrides")
-      .setDesc("Show the controls for editing the selected preset.")
-      .addToggle((tg) => {
-        tg.setValue(s.useOverrides).onChange(async (v) => {
-          s.useOverrides = v;
-          await this.plugin.saveSettings();
-          this.display();
-        });
-      });
-
-    if (!s.useOverrides) return;
-
-    // Colors
-    new Setting(containerEl).setName("Colors").setHeading();
-    addThemedColor("Bold Text (Strong)", () => s.overrideStrong, defaults.overrideStrong);
-    addThemedColor("Italic Text (Em)", () => s.overrideEm, defaults.overrideEm);
-    addThemedColor("Inline Code", () => s.overrideCode, defaults.overrideCode);
-    addThemedColor("Inline Code Background", () => s.overrideCodeBg, defaults.overrideCodeBg);
-    addThemedColor("Links", () => s.overrideLink, defaults.overrideLink);
-    addThemedColor("Headers (H1–H6)", () => s.overrideHeader, defaults.overrideHeader);
-
-    // Typography
-    new Setting(containerEl).setName("Typography").setHeading();
-    addDropdown("Interface Font (UI)", INTERFACE_FONTS, () => s.overrideFontInterface, (v) => (s.overrideFontInterface = v));
-    addDropdown("Text Font (Notes & Reading)", TEXT_FONTS, () => s.overrideFontText, (v) => (s.overrideFontText = v));
-    addDropdown("Monospace Font", MONO_FONTS, () => s.overrideFontMonospace, (v) => (s.overrideFontMonospace = v));
-    addSlider("Inline Code Size (em)", 0.75, 1.1, 0.025, () => s.overrideCodeSize, (v) => (s.overrideCodeSize = v));
-
-    // Paragraphs & Reading Layout
-    new Setting(containerEl).setName("Paragraphs & Reading Layout").setHeading();
-    addSlider("Space Between Paragraphs (rem)", 0, 2.5, 0.1, () => s.overridePSpacing, (v) => (s.overridePSpacing = v));
-    addSlider("First-Line Indent Size (em)", 0, 3, 0.25, () => s.overrideIndent, (v) => (s.overrideIndent = v));
-    addSlider("New Line Top Padding (em)", 0, 1.5, 0.05, () => s.overrideLinePadTop, (v) => (s.overrideLinePadTop = v));
-    addSlider("New Line Bottom Padding (em)", 0, 1.5, 0.05, () => s.overrideLinePadBottom, (v) => (s.overrideLinePadBottom = v));
-    addSlider("Line Height", 1.2, 2.2, 0.05, () => s.overrideLineHeight, (v) => (s.overrideLineHeight = v));
-    addSlider("Readable Column Width (px)", 500, 1100, 20, () => s.overrideLineWidth, (v) => (s.overrideLineWidth = v));
-    addSlider("Body Font Size (px)", 14, 24, 1, () => s.overrideFontSize, (v) => (s.overrideFontSize = v));
-    addDropdown(
-      "Paragraph Alignment",
-      { initial: "Theme Default", left: "Left", justify: "Justify" },
-      () => s.overrideTextAlign,
-      (v) => (s.overrideTextAlign = v)
-    );
-    addSlider("List Item Spacing (em)", 0, 0.6, 0.025, () => s.overrideListSpacing, (v) => (s.overrideListSpacing = v));
-    addSlider("Sublist Item Spacing (em)", 0, 0.6, 0.025, () => s.overrideSublistSpacing, (v) => (s.overrideSublistSpacing = v));
-    addSlider("Heading Top Spacing (rem)", 0.5, 4, 0.25, () => s.overrideHeadingSpacing, (v) => (s.overrideHeadingSpacing = v));
-    addSlider("Heading Size Scale", 0.8, 1.4, 0.05, () => s.overrideHeadingScale, (v) => (s.overrideHeadingScale = v));
-    addDropdown(
-      "Link Underline",
-      {
-        "cv-link-theme": "Theme Default",
-        "cv-link-none": "Never Underline",
-        "cv-link-hover": "Underline on Hover",
-        "cv-link-always": "Always Underline",
-      },
-      () => s.overrideLinkStyle,
-      (v) => (s.overrideLinkStyle = v)
-    );
-
-    // Tables
-    new Setting(containerEl).setName("Tables").setHeading();
-    new Setting(containerEl).setName("Custom Table Text Alignment").addToggle((tg) => {
-      tg.setValue(s.tableAlignStyle).onChange(async (v) => {
-        s.tableAlignStyle = v;
-        await this.plugin.saveSettings();
-        this.display();
-      });
-    });
-    if (s.tableAlignStyle) {
-      addDropdown(
-        "Table Horizontal Alignment",
-        {
-          "cv-td-halign-default": "Default (Markdown)",
-          "cv-td-halign-left": "Left",
-          "cv-td-halign-center": "Center",
-          "cv-td-halign-right": "Right",
-          "cv-td-halign-justify": "Justify",
-        },
-        () => s.tableCellHalign,
-        (v) => (s.tableCellHalign = v)
-      );
-      addDropdown(
-        "Table Vertical Alignment",
-        {
-          "cv-td-valign-top": "Top",
-          "cv-td-valign-middle": "Middle",
-          "cv-td-valign-bottom": "Bottom",
-        },
-        () => s.tableCellValign,
-        (v) => (s.tableCellValign = v)
-      );
-    }
-
-    new Setting(containerEl).setName("Style Table Header").addToggle((tg) => {
-      tg.setValue(s.tableHeaderStyle).onChange(async (v) => {
-        s.tableHeaderStyle = v;
-        await this.plugin.saveSettings();
-        this.display();
-      });
-    });
-    if (s.tableHeaderStyle) {
-      addThemedColor("Header Background", () => s.overrideTableHeaderBg, defaults.overrideTableHeaderBg);
-      addThemedColor("Header Text Color", () => s.overrideTableHeaderColor, defaults.overrideTableHeaderColor);
-      addSlider("Header Font Size (em)", 0.75, 1.2, 0.05, () => s.overrideTableHeaderSize, (v) => (s.overrideTableHeaderSize = v));
-      new Setting(containerEl).setName("Uppercase Table Header").addToggle((tg) => {
-        tg.setValue(s.tableHeaderUppercase).onChange(async (v) => {
-          s.tableHeaderUppercase = v;
-          await this.plugin.saveSettings();
-        });
-      });
-      addDropdown(
-        "Header Horizontal Alignment",
-        {
-          "cv-th-halign-default": "Default (Table / Markdown)",
-          "cv-th-halign-left": "Left",
-          "cv-th-halign-center": "Center",
-          "cv-th-halign-right": "Right",
-        },
-        () => s.tableHeaderHalign,
-        (v) => (s.tableHeaderHalign = v)
-      );
-      addDropdown(
-        "Header Vertical Alignment",
-        {
-          "cv-th-valign-default": "Default (Table / Top)",
-          "cv-th-valign-top": "Top",
-          "cv-th-valign-middle": "Middle",
-          "cv-th-valign-bottom": "Bottom",
-        },
-        () => s.tableHeaderValign,
-        (v) => (s.tableHeaderValign = v)
-      );
-    }
-
-    new Setting(containerEl).setName("Style First Column").addToggle((tg) => {
-      tg.setValue(s.tableFirstcolStyle).onChange(async (v) => {
-        s.tableFirstcolStyle = v;
-        await this.plugin.saveSettings();
-        this.display();
-      });
-    });
-    if (s.tableFirstcolStyle) {
-      addThemedColor("First Column Background", () => s.overrideTableFirstcolBg, defaults.overrideTableFirstcolBg);
-      addThemedColor("First Column Text Color", () => s.overrideTableFirstcolColor, defaults.overrideTableFirstcolColor);
-      addDropdown(
-        "First Column Weight",
-        { "400": "Normal (400)", "500": "Medium (500)", "600": "Semibold (600)", "700": "Bold (700)" },
-        () => s.overrideTableFirstcolWeight,
-        (v) => (s.overrideTableFirstcolWeight = v)
-      );
-      addDropdown(
-        "First Column Horizontal Alignment",
-        {
-          "cv-fc-halign-default": "Default (Table / Markdown)",
-          "cv-fc-halign-left": "Left",
-          "cv-fc-halign-center": "Center",
-          "cv-fc-halign-right": "Right",
-        },
-        () => s.tableFirstcolHalign,
-        (v) => (s.tableFirstcolHalign = v)
-      );
-      addDropdown(
-        "First Column Vertical Alignment",
-        {
-          "cv-fc-valign-default": "Default (Table / Top)",
-          "cv-fc-valign-top": "Top",
-          "cv-fc-valign-middle": "Middle",
-          "cv-fc-valign-bottom": "Bottom",
-        },
-        () => s.tableFirstcolValign,
-        (v) => (s.tableFirstcolValign = v)
-      );
-    }
-
-    new Setting(containerEl).setName("Zebra Striped Rows").addToggle((tg) => {
-      tg.setValue(s.tableStriped).onChange(async (v) => {
-        s.tableStriped = v;
-        await this.plugin.saveSettings();
-      });
-    });
-    new Setting(containerEl).setName("Row Hover Highlight").addToggle((tg) => {
-      tg.setValue(s.tableHover).onChange(async (v) => {
-        s.tableHover = v;
-        await this.plugin.saveSettings();
-      });
-    });
   }
 }

@@ -789,6 +789,10 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     background: var(--interactive-accent);
 }
 
+.cv-panel-preset-dot.cv-panel-preset-option-dot {
+    display: inline-block;
+}
+
 .cv-panel-preset-picker[data-modified] .cv-panel-preset-dot {
     display: inline-block;
 }
