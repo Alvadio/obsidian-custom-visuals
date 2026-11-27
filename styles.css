@@ -731,10 +731,11 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     content: "";
 }
 
-.cv-panel-title-wrap {
-    display: flex;
+.cv-panel-header-actions {
+    display: inline-flex;
     align-items: center;
     gap: 6px;
+    flex-shrink: 0;
 }
 
 .cv-panel-title {
@@ -751,11 +752,17 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     cursor: pointer;
     min-height: 28px;
     padding: 4px 8px;
-    font-size: 11px;
+    font-size: var(--font-ui-smaller);
+    font-weight: 500;
     line-height: 1.2;
     display: inline-flex;
     align-items: center;
     gap: 4px;
+}
+
+.cv-panel .cv-panel-icon-btn .cv-panel-label-icon > svg {
+    width: 13px;
+    height: 13px;
 }
 
 .cv-panel .cv-panel-icon-btn:hover {
@@ -1021,6 +1028,11 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     text-overflow: ellipsis;
 }
 
+.cv-ui-select-suffix {
+    color: var(--text-muted);
+    font-weight: 400;
+}
+
 .cv-ui-chevron {
     display: grid;
     place-items: center;
@@ -1100,6 +1112,11 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
 
 .cv-ui-switch-card:hover {
     background: var(--background-modifier-hover);
+}
+
+.cv-panel .cv-ui-switch-card:not([aria-checked="true"]):hover .cv-ui-switch {
+    background: var(--background-primary);
+    border-color: var(--background-modifier-border-hover, var(--text-faint));
 }
 
 .cv-ui-switch-card .cv-ui-switch {
@@ -1525,12 +1542,21 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     outline-offset: 2px;
 }
 
-.cv-panel .cv-panel-mode-btn {
-    font-size: var(--font-ui-smaller);
-    font-weight: 500;
-    min-height: 28px;
-    padding: 2px 6px;
+.cv-panel-mode-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--background-modifier-border);
     border-radius: var(--radius-s);
+    background: var(--cv-control-surface);
+}
+
+.cv-panel .cv-panel-mode-btn {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border-radius: calc(var(--radius-s) - 1px);
     border: 0;
     background: transparent;
     box-shadow: none;
@@ -1538,12 +1564,22 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     cursor: pointer;
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    line-height: 1.3;
+    justify-content: center;
 }
 
-.cv-panel .cv-panel-mode-btn:hover {
+.cv-panel .cv-panel-mode-btn:hover:not(.is-active) {
     background: var(--background-modifier-hover);
+    color: var(--text-normal);
+}
+
+.cv-panel .cv-panel-mode-btn.is-active {
+    background: var(--background-primary);
+    color: var(--text-normal);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    cursor: default;
+}
+
+.cv-panel .cv-panel-mode-btn.is-active .cv-panel-label-icon {
     color: var(--text-normal);
 }
 

@@ -14,6 +14,18 @@ function ObsidianIcon({ name }: { name: string }) {
   return <span className="cv-panel-label-icon" aria-hidden="true" ref={ref} />;
 }
 
+const EDITED_SUFFIX = " (edited)";
+
+function formatOptionLabel(name: string): ReactNode {
+  if (!name.endsWith(EDITED_SUFFIX)) return name;
+  return (
+    <>
+      {name.slice(0, -EDITED_SUFFIX.length)}
+      <span className="cv-ui-select-suffix">{EDITED_SUFFIX}</span>
+    </>
+  );
+}
+
 // shadcn/ui Base UI recipes adapted to Obsidian's CSS variables and build.
 export function Select({
   label,
@@ -51,7 +63,9 @@ export function Select({
     >
       <SelectPrimitive.Trigger className="cv-ui-select" aria-label={label} data-slot="select-trigger">
         <span className="cv-ui-select-caption">
-          <SelectPrimitive.Value className="cv-ui-select-value" data-muted={value === mutedValue || undefined} />
+          <SelectPrimitive.Value className="cv-ui-select-value" data-muted={value === mutedValue || undefined}>
+            {(current: string | null) => formatOptionLabel(current !== null ? (options[current] ?? current) : "")}
+          </SelectPrimitive.Value>
           {showModifiedIndicator && <span className="cv-panel-preset-dot" aria-hidden="true" />}
         </span>
         <SelectPrimitive.Icon className="cv-ui-chevron"><span /></SelectPrimitive.Icon>
@@ -66,7 +80,7 @@ export function Select({
                   <SelectPrimitive.Item value={id} className="cv-ui-select-item" data-muted={id === mutedValue || undefined} data-slot="select-item">
                     <SelectPrimitive.ItemText className="cv-ui-select-caption">
                       {markedValues?.includes(id) && <span className="cv-panel-preset-dot cv-panel-preset-option-dot" aria-hidden="true" />}
-                      {name}
+                      <span>{formatOptionLabel(name)}</span>
                     </SelectPrimitive.ItemText>
                     <SelectPrimitive.ItemIndicator className="cv-ui-select-check">✓</SelectPrimitive.ItemIndicator>
                   </SelectPrimitive.Item>

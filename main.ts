@@ -220,7 +220,7 @@ const DARK_PALETTES: Record<string, string> = {
 const LIGHT_PALETTES: Record<string, string> = {
   "cv-light-none": "Obsidian Default",
   "cv-light-dracula": "Dracula Day-Mode",
-  "cv-light-editorial": "Aperture Editorial (Book)",
+  "cv-light-editorial": "Aperture Editorial",
   "cv-light-nordic": "Nordic Forest",
   "cv-light-warm": "Warm Espresso & Rosegold",
 };
@@ -393,10 +393,14 @@ export default class CustomVisualsPlugin extends Plugin {
     await this.activateSidePanel();
   }
 
-  toggleColorScheme() {
-    const isDark = document.body.classList.contains("theme-dark");
-    const cmdId = isDark ? "theme:use-light" : "theme:use-dark";
+  setColorScheme(mode: ColorMode) {
+    const cmdId = mode === "dark" ? "theme:use-dark" : "theme:use-light";
     (this.app as any).commands?.executeCommandById?.(cmdId);
+  }
+
+  toggleColorScheme() {
+    const next: ColorMode = document.body.classList.contains("theme-dark") ? "light" : "dark";
+    this.setColorScheme(next);
   }
 
   refreshOpenPanel() {
@@ -893,27 +897,41 @@ class CustomVisualsSidePanelView extends ItemView {
       this.renderedPreset = selectedPreset;
     }
 
-    // Header with clickable Dark/Light preview toggle
+    // Header with Light/Dark segmented toggle and Reset button
     const header = container.createDiv({ cls: "cv-panel-header" });
-    const titleWrap = header.createDiv({ cls: "cv-panel-title-wrap" });
-    titleWrap.createSpan({ cls: "cv-panel-title", text: "Custom Visuals" });
+    header.createSpan({ cls: "cv-panel-title", text: "Custom Visuals" });
 
-    const modeBtn = titleWrap.createEl("button", {
-      cls: "cv-panel-mode-btn",
-      attr: { type: "button", title: isDark ? "Switch to light mode" : "Switch to dark mode" },
+    const headerActions = header.createDiv({ cls: "cv-panel-header-actions" });
+    const modeToggle = headerActions.createDiv({
+      cls: "cv-panel-mode-toggle",
+      attr: { role: "group", "aria-label": "Color scheme" },
     });
-    const modeIcon = modeBtn.createSpan({ cls: "cv-panel-label-icon", attr: { "aria-hidden": "true" } });
-    setIcon(modeIcon, isDark ? "moon" : "sun");
-    modeBtn.createSpan({ text: isDark ? "Dark" : "Light" });
-    modeBtn.addEventListener("click", () => {
-      this.plugin.toggleColorScheme();
-    });
+    for (const [mode, icon, label] of [
+      ["light", "sun", "Light"],
+      ["dark", "moon", "Dark"],
+    ] as const) {
+      const active = (mode === "dark") === isDark;
+      const btn = modeToggle.createEl("button", {
+        cls: `cv-panel-mode-btn${active ? " is-active" : ""}`,
+        attr: {
+          type: "button",
+          "aria-label": active ? `${label} mode` : `Switch to ${label.toLowerCase()} mode`,
+          title: active ? `${label} mode` : `Switch to ${label.toLowerCase()} mode`,
+          "aria-pressed": String(active),
+        },
+      });
+      setIcon(btn.createSpan({ cls: "cv-panel-label-icon", attr: { "aria-hidden": "true" } }), icon);
+      btn.addEventListener("click", () => {
+        if (!active) this.plugin.setColorScheme(mode);
+      });
+    }
 
-    const resetAllBtn = header.createEl("button", {
+    const resetAllBtn = headerActions.createEl("button", {
       cls: "cv-panel-icon-btn",
-      text: "Reset",
       attr: { type: "button", title: "Reset all settings to defaults" },
     });
+    setIcon(resetAllBtn.createSpan({ cls: "cv-panel-label-icon", attr: { "aria-hidden": "true" } }), "rotate-ccw");
+    resetAllBtn.createSpan({ text: "Reset" });
     const resetPopover = header.createDiv({
       cls: "cv-panel-reset-popover",
       attr: { popover: "auto", role: "dialog", "aria-label": "Reset Custom Visuals" },
