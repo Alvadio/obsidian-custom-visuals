@@ -682,13 +682,18 @@ class CustomVisualsSidePanelView extends ItemView {
       caption.createSpan({ cls: "cv-panel-label", text: label });
 
       const host = row.createDiv({ cls: "cv-panel-switch-host" });
+      let toggleRevision = 0;
       mountControl(host, createElement(Switch, {
         label,
         defaultChecked: get(),
         onCheckedChange: async (next: boolean) => {
+          const revision = ++toggleRevision;
           set(next);
           await this.plugin.saveSettings(false);
           if (rerenderOnToggle) {
+            // Let the switch finish moving before replacing it with the refreshed controls.
+            await Promise.allSettled(host.getAnimations({ subtree: true }).map((animation) => animation.finished));
+            if (revision !== toggleRevision || !container.contains(row)) return;
             const hadFocus = row.contains(row.ownerDocument.activeElement);
             this.render();
             if (hadFocus) {
@@ -1191,7 +1196,7 @@ class CustomVisualsSettingTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName("Fold Animation")
-      .setDesc("Duration in milliseconds for sidebar sections and note folding effects. Set to 0 to turn animation off.")
+      .setDesc("Duration in milliseconds for sidebar sections, switches, and note folding effects. Set to 0 to turn animation off.")
       .addSlider((slider) => {
         slider.setLimits(0, 400, 20).setValue(s.foldDuration).setDynamicTooltip().onChange(async (value) => {
           s.foldDuration = value;

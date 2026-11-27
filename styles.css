@@ -981,20 +981,37 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
 }
 
 .cv-panel .cv-ui-switch[aria-checked="true"] {
-    justify-content: flex-end;
     background: var(--interactive-accent);
     border-color: var(--interactive-accent);
 }
 
 .cv-ui-switch-thumb {
+    --cv-switch-travel: 14px;
     width: 12px;
     height: 12px;
     border-radius: 50%;
     background: var(--text-normal);
 }
 
+.cv-ui-switch-thumb:dir(rtl) {
+    --cv-switch-travel: -14px;
+}
+
 .cv-ui-switch[aria-checked="true"] .cv-ui-switch-thumb {
+    transform: translateX(var(--cv-switch-travel));
     background: var(--text-on-accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .cv-panel .cv-ui-switch {
+        transition: background-color var(--cv-fold-duration, 0ms) ease,
+            border-color var(--cv-fold-duration, 0ms) ease;
+    }
+
+    .cv-ui-switch-thumb {
+        transition: transform var(--cv-fold-duration, 0ms) ease,
+            background-color var(--cv-fold-duration, 0ms) ease;
+    }
 }
 
 .cv-panel-section {
