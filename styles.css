@@ -719,6 +719,7 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     --cv-control-surface: var(--background-primary-alt);
     --cv-control-radius: var(--radius-m);
     box-sizing: border-box;
+    container: cv-panel / inline-size;
     min-block-size: 0;
     overflow: auto;
     scroll-padding-block-start: calc(var(--cv-sticky-offset, 48px) + 44px);
@@ -789,6 +790,7 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     font-size: var(--font-ui-medium);
     letter-spacing: -0.015em;
     color: var(--text-normal);
+    white-space: nowrap;
 }
 
 .cv-panel .cv-panel-icon-btn {
@@ -887,9 +889,10 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     flex: 1 1 0;
 }
 
-.cv-panel .cv-panel-preset-picker .cv-ui-select-value {
-    white-space: normal;
-    overflow-wrap: anywhere;
+.cv-panel .cv-panel-preset-picker .cv-ui-select-caption {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
 }
 
 .cv-panel .cv-panel-preset-picker button.cv-ui-select {
@@ -1038,14 +1041,27 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     min-height: 26px;
 }
 
+.cv-panel-row:has(.cv-panel-seg-group) {
+    flex-wrap: wrap;
+    row-gap: 6px;
+}
+
+.cv-panel-row:has(.cv-panel-seg-group) > .cv-panel-label-wrap {
+    flex: 1 0 auto;
+}
+
+.cv-panel-row:has(.cv-panel-seg-group) > .cv-panel-seg-group {
+    margin-inline-start: auto;
+}
+
 .cv-panel-label {
     color: var(--text-normal);
     font-size: var(--font-ui-small);
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
 }
 
 .cv-panel-select-host {
-    flex: 0 1 58%;
+    flex: 0 1 54%;
     min-width: 0;
 }
 
@@ -1480,7 +1496,7 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
 .cv-panel-color-grid {
     --cv-color-column-gap: 12px;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(144px, calc((100% - var(--cv-color-column-gap)) / 2))), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(196px, calc((100% - var(--cv-color-column-gap)) / 2))), 1fr));
     gap: 4px var(--cv-color-column-gap);
 }
 
@@ -1530,7 +1546,7 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
 }
 
 .cv-panel-color-text {
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
 }
 
 .cv-panel-mini-reset {
@@ -1740,4 +1756,27 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
 .cv-panel-seg-btn svg {
     width: 13px;
     height: 13px;
+}
+
+@container cv-panel (max-width: 275px) {
+    .cv-panel-reset-label {
+        display: none;
+    }
+
+    .cv-panel .cv-panel-icon-btn {
+        padding: 4px 6px;
+    }
+}
+
+@container cv-panel (max-width: 280px) {
+    .cv-panel-row:has(.cv-panel-select-host):not(.cv-panel-preset-picker) {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+    }
+
+    .cv-panel-row:has(.cv-panel-select-host):not(.cv-panel-preset-picker) .cv-panel-select-host {
+        flex: none;
+        width: 100%;
+    }
 }

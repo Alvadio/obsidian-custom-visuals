@@ -2,6 +2,17 @@
 
 Live sidebar studio for customizing Obsidian's colors, typography, reading layout, and tables using a 3-layer architecture (Obsidian Defaults → Theme Presets → Custom Presets & Live Edits).
 
+## Screenshots
+
+### Dark Mode Preset (`Dracula Classic`) & Colors
+![Dark mode preset preview and semantic color controls](assets/preview-dark.png)
+
+### Light Mode (`Aperture Editorial`), Typography & Reading Layout
+![Light mode serif editorial layout with typography and reading layout controls](assets/preview-light.png)
+
+### Table Styling & Alignment Controls
+![Table header, first column, striped rows, and alignment controls](assets/preview-tables.png)
+
 ## Features
 
 - **3-layer architecture:** Keep vanilla Obsidian completely untouched with **Obsidian Default**, pick a curated Dark/Light preset, or enable **Edit preset** to customize and save your own presets.

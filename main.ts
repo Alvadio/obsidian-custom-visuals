@@ -1091,10 +1091,14 @@ class CustomVisualsSidePanelView extends ItemView {
 
     const resetAllBtn = headerActions.createEl("button", {
       cls: "cv-panel-icon-btn",
-      attr: { type: "button", title: "Reset all settings to defaults" },
+      attr: {
+        type: "button",
+        title: "Reset all settings to defaults",
+        "aria-label": "Reset all settings to defaults",
+      },
     });
     setIcon(resetAllBtn.createSpan({ cls: "cv-panel-label-icon", attr: { "aria-hidden": "true" } }), "rotate-ccw");
-    resetAllBtn.createSpan({ text: "Reset" });
+    resetAllBtn.createSpan({ cls: "cv-panel-reset-label", text: "Reset" });
     const resetPopover = header.createDiv({
       cls: "cv-panel-reset-popover",
       attr: { popover: "auto", role: "dialog", "aria-label": "Reset Custom Visuals" },
