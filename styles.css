@@ -701,11 +701,18 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     --cv-panel-inset: 12px;
     --cv-control-surface: var(--background-primary-alt);
     --cv-control-radius: var(--radius-m);
+    box-sizing: border-box;
+    min-block-size: 0;
+    overflow: auto;
     padding: 12px var(--cv-panel-inset) 24px;
     display: flex;
     flex-direction: column;
     gap: 12px;
     font-size: var(--font-ui-small);
+}
+
+.cv-panel > * {
+    flex: none;
 }
 
 .cv-panel-header {
