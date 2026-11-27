@@ -20,6 +20,7 @@ interface PresetValues {
   overrideCode: ThemedColor;
   overrideCodeBg: ThemedColor;
   overrideLink: ThemedColor;
+  overrideLinkHover: ThemedColor;
   overrideHeader: ThemedColor;
 
   // Typography
@@ -107,6 +108,7 @@ const DEFAULT_PRESET_VALUES: PresetValues = {
   overrideCode: { light: "#0369A1", dark: "#4FFA7B" },
   overrideCodeBg: { light: "#E6EFF5", dark: "#282A36" },
   overrideLink: { light: "#0284C7", dark: "#FF79C6" },
+  overrideLinkHover: { light: "#0369A1", dark: "#FF92D0" },
   overrideHeader: { light: "#0F172A", dark: "#99C7D1" },
 
   overrideFontInterface: "initial",
@@ -271,6 +273,7 @@ const PRESET_VARIABLES: [keyof PresetValues, string, string?][] = [
   ["overrideCode", "code"],
   ["overrideCodeBg", "code-bg"],
   ["overrideLink", "link"],
+  ["overrideLinkHover", "link-hover"],
   ["overrideHeader", "header"],
   ["overrideFontInterface", "font-interface"],
   ["overrideFontText", "font-text"],
@@ -760,6 +763,7 @@ const SIDEBAR_SETTING_ICONS: Record<string, string> = {
   Code: "code",
   "Code Background": "paint-bucket",
   Links: "link",
+  "Link Hover": "link-2",
   Headers: "heading",
   "UI Font": "monitor",
   "Text Font": "book-open",
@@ -1418,6 +1422,7 @@ class CustomVisualsSidePanelView extends ItemView {
       s.overrideCode[modeKey] = d.overrideCode[modeKey];
       s.overrideCodeBg[modeKey] = d.overrideCodeBg[modeKey];
       s.overrideLink[modeKey] = d.overrideLink[modeKey];
+      s.overrideLinkHover[modeKey] = d.overrideLinkHover[modeKey];
       s.overrideHeader[modeKey] = d.overrideHeader[modeKey];
       await this.plugin.saveSettings(true);
     });
@@ -1427,6 +1432,7 @@ class CustomVisualsSidePanelView extends ItemView {
     addColorItem(colorGrid, "Code", () => s.overrideCode, d.overrideCode);
     addColorItem(colorGrid, "Code Background", () => s.overrideCodeBg, d.overrideCodeBg);
     addColorItem(colorGrid, "Links", () => s.overrideLink, d.overrideLink);
+    addColorItem(colorGrid, "Link Hover", () => s.overrideLinkHover, d.overrideLinkHover);
     addColorItem(colorGrid, "Headers", () => s.overrideHeader, d.overrideHeader);
 
     // 2. Typography

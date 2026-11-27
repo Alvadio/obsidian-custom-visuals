@@ -15,6 +15,7 @@ body.theme-dark.cv-dark-dracula,
     --theme-code: #4FFA7B;
     --theme-code-bg: #282A36;
     --theme-link: #FF79C6;
+    --theme-link-hover: #FF92D0;
     --theme-header: #99C7D1;
     --theme-font-interface: 'Inter', 'SF Pro Text', -apple-system, sans-serif;
     --theme-font-text: 'Inter', 'SF Pro Text', -apple-system, sans-serif;
@@ -47,6 +48,7 @@ body.theme-dark.cv-dark-noir,
     --theme-code: #34D399;
     --theme-code-bg: #1E242B;
     --theme-link: #60A5FA;
+    --theme-link-hover: #93C5FD;
     --theme-header: #F3F4F6;
     --theme-font-interface: 'Manrope', sans-serif;
     --theme-font-text: 'Lora', serif;
@@ -79,6 +81,7 @@ body.theme-dark.cv-dark-nordic,
     --theme-code: #2DD4BF;
     --theme-code-bg: #1A2632;
     --theme-link: #FB7185;
+    --theme-link-hover: #FDA4AF;
     --theme-header: #E2E8F0;
     --theme-font-interface: 'Inter', 'SF Pro Text', -apple-system, sans-serif;
     --theme-font-text: 'Literata', serif;
@@ -111,6 +114,7 @@ body.theme-dark.cv-dark-cyber,
     --theme-code: #10B981;
     --theme-code-bg: #1A162B;
     --theme-link: #06B6D4;
+    --theme-link-hover: #22D3EE;
     --theme-header: #8B5CF6;
     --theme-font-interface: 'Play', sans-serif;
     --theme-font-text: 'IBM Plex Sans', sans-serif;
@@ -147,6 +151,7 @@ body.theme-light.cv-light-dracula,
     --theme-code: #127A36;
     --theme-code-bg: #EDF2F7;
     --theme-link: #C51F6F;
+    --theme-link-hover: #9D174D;
     --theme-header: #1C5A6A;
     --theme-font-interface: 'Inter', 'SF Pro Text', -apple-system, sans-serif;
     --theme-font-text: 'Inter', 'SF Pro Text', -apple-system, sans-serif;
@@ -179,6 +184,7 @@ body.theme-light.cv-light-editorial,
     --theme-code: #0F766E;
     --theme-code-bg: #F3F0E8;
     --theme-link: #2563EB;
+    --theme-link-hover: #1D4ED8;
     --theme-header: #1E3A8A;
     --theme-font-interface: 'Inter', 'SF Pro Text', -apple-system, sans-serif;
     --theme-font-text: 'EB Garamond', serif;
@@ -211,6 +217,7 @@ body.theme-light.cv-light-nordic,
     --theme-code: #0369A1;
     --theme-code-bg: #E6EFF5;
     --theme-link: #0284C7;
+    --theme-link-hover: #0369A1;
     --theme-header: #0F172A;
     --theme-font-interface: 'Inter', 'SF Pro Text', -apple-system, sans-serif;
     --theme-font-text: 'Lora', serif;
@@ -243,6 +250,7 @@ body.theme-light.cv-light-warm,
     --theme-code: #15803D;
     --theme-code-bg: #F5EFE6;
     --theme-link: #BE185D;
+    --theme-link-hover: #9D174D;
     --theme-header: #78350F;
     --theme-font-interface: 'Inter', 'SF Pro Text', -apple-system, sans-serif;
     --theme-font-text: 'Literata', serif;
@@ -277,6 +285,7 @@ body:not(.cv-use-overrides) {
     --active-code: var(--theme-code);
     --active-code-bg: var(--theme-code-bg);
     --active-link: var(--theme-link);
+    --active-link-hover: var(--theme-link-hover);
     --active-header: var(--theme-header);
     --active-font-interface: var(--theme-font-interface);
     --active-font-text: var(--theme-font-text);
@@ -308,6 +317,7 @@ body.cv-use-overrides {
     --active-code: var(--override-code, var(--theme-code));
     --active-code-bg: var(--override-code-bg, var(--theme-code-bg));
     --active-link: var(--override-link, var(--theme-link));
+    --active-link-hover: var(--override-link-hover, var(--theme-link-hover));
     --active-header: var(--override-header, var(--theme-header));
     --active-font-interface: var(--override-font-interface, var(--theme-font-interface));
     --active-font-text: var(--override-font-text, var(--theme-font-text));
@@ -383,6 +393,8 @@ body.theme-light.cv-use-overrides {
     --code-normal: var(--active-code, var(--text-normal));
     --link-color: var(--active-link, var(--text-accent));
     --link-external-color: var(--active-link, var(--text-accent));
+    --link-color-hover: var(--active-link-hover, var(--text-accent-hover));
+    --link-external-color-hover: var(--active-link-hover, var(--text-accent-hover));
     --link-decoration: var(--active-link-decoration, underline);
     --link-decoration-hover: var(--active-link-decoration-hover, underline);
     --link-external-decoration: var(--active-link-decoration, underline);
@@ -443,6 +455,21 @@ body.theme-light.cv-use-overrides .markdown-source-view:not(.is-live-preview) {
 
 :is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides) .markdown-source-view.mod-cm6 .cm-content > :not(.HyperMD-frontmatter):not(.cm-widgetBuffer) + .cm-line.HyperMD-header {
     padding-top: calc(var(--heading-spacing) * 0.7);
+}
+
+/* Prevent inline code vertical padding from overlapping wrapped heading lines */
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides) .markdown-rendered :is(h1, h2, h3, h4, h5, h6) code,
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides) .cm-s-obsidian .HyperMD-header .cm-inline-code:not(.cm-formatting) {
+    padding: 0.02em 0.22em;
+}
+
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides) .cm-s-obsidian .HyperMD-header .cm-inline-code.cm-formatting {
+    padding-block: 0.02em;
+}
+
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides) .markdown-rendered :is(h1, h2, h3, h4, h5, h6):has(code),
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides) .markdown-source-view.mod-cm6 .cm-line.HyperMD-header:has(.cm-inline-code) {
+    line-height: 1.35;
 }
 
 body.theme-dark:not(.cv-dark-none) .markdown-rendered p > br,
@@ -739,23 +766,10 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
 }
 
 .cv-panel-title {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
     font-weight: 650;
     font-size: var(--font-ui-medium);
     letter-spacing: -0.015em;
     color: var(--text-normal);
-}
-
-.cv-panel-title::before {
-    content: "";
-    width: 3px;
-    height: 14px;
-    border-radius: 999px;
-    background: var(--interactive-accent);
-    opacity: 0.85;
-    flex-shrink: 0;
 }
 
 .cv-panel .cv-panel-icon-btn {
@@ -882,6 +896,7 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     --theme-em: initial;
     --theme-header: initial;
     --theme-link: initial;
+    --theme-link-hover: initial;
     --theme-code: initial;
     --theme-code-bg: initial;
     --theme-font-interface: initial;
@@ -942,6 +957,10 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     color: var(--theme-link, var(--link-color));
     text-decoration: underline;
     text-underline-offset: 2px;
+}
+
+.cv-panel-preview-link:hover {
+    color: var(--theme-link-hover, var(--link-color-hover));
 }
 
 .cv-panel-preset-preview .cv-panel-preview-line > code {
