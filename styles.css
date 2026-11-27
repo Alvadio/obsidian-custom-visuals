@@ -353,7 +353,7 @@ body.cv-use-overrides.cv-link-always {
    Applied directly on body so --font-interface, --font-monospace, and
    all native variables take effect across the entire app (workspace,
    editor, reading view, modals, and menus).
-   When Theme = Obsidian Default (None) and Manual Overrides = OFF,
+   When Theme = Obsidian Default and Manual Overrides = OFF,
    none of these selectors match, leaving Obsidian 100% untouched.
    ========================================== */
 body.theme-dark:not(.cv-dark-none),
@@ -1018,6 +1018,12 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     box-shadow: var(--shadow-s);
     font-family: var(--font-interface);
     font-size: var(--font-ui-small);
+}
+
+.cv-ui-select-separator {
+    margin: 4px;
+    border: 0;
+    border-block-start: 1px solid var(--background-modifier-border);
 }
 
 .cv-ui-select-item {

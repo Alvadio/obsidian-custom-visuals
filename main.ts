@@ -170,7 +170,7 @@ const cloneDefaults = (): CustomVisualsSettings =>
   JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
 
 const DARK_PALETTES: Record<string, string> = {
-  "cv-dark-none": "Obsidian Default (None)",
+  "cv-dark-none": "Obsidian Default",
   "cv-dark-dracula": "Dracula Classic",
   "cv-dark-noir": "Aperture Noir",
   "cv-dark-nordic": "Nordic Night",
@@ -178,7 +178,7 @@ const DARK_PALETTES: Record<string, string> = {
 };
 
 const LIGHT_PALETTES: Record<string, string> = {
-  "cv-light-none": "Obsidian Default (None)",
+  "cv-light-none": "Obsidian Default",
   "cv-light-dracula": "Dracula Day-Mode",
   "cv-light-editorial": "Aperture Editorial (Book)",
   "cv-light-nordic": "Nordic Forest",
@@ -370,10 +370,14 @@ export default class CustomVisualsPlugin extends Plugin {
   presetOptions(mode: ColorMode): Record<string, string> {
     const { savedPresets, deletedPresets, presetDrafts } = this.settings;
     const builtIns = mode === "dark" ? DARK_PALETTES : LIGHT_PALETTES;
-    const clean = {
-      ...Object.fromEntries(Object.entries(builtIns).filter(([id]) => !deletedPresets.includes(id) || id === obsidianPreset(mode))),
-      ...Object.fromEntries(Object.entries(savedPresets).filter(([, preset]) => preset.mode === mode).map(([id, preset]) => [id, preset.name])),
-    };
+    const defaultId = obsidianPreset(mode);
+    const custom = Object.entries(savedPresets)
+      .filter(([, preset]) => preset.mode === mode)
+      .reverse()
+      .map(([id, preset]) => [id, preset.name]);
+    const preinstalled = Object.entries(builtIns)
+      .filter(([id]) => id !== defaultId && !deletedPresets.includes(id));
+    const clean = Object.fromEntries([[defaultId, builtIns[defaultId]], ...custom, ...preinstalled]);
     const edited = Object.entries(clean)
       .filter(([id]) => Object.keys(presetDrafts[id] ?? {}).length > 0)
       .map(([id, name]) => [editedPreset(id), `${name} (edited)`]);
@@ -480,6 +484,7 @@ export default class CustomVisualsPlugin extends Plugin {
         ...(isEditedPreset(source) ? this.settings.presetDrafts[original] : undefined),
       }),
     };
+    if (!startEditing && isEditedPreset(source)) delete this.settings.presetDrafts[original];
     this.settings[paletteKey(mode)] = id;
     if (mode === colorMode()) this.settings.useOverrides = startEditing;
     this.openPreset(colorMode());
@@ -1104,16 +1109,23 @@ class CustomVisualsSidePanelView extends ItemView {
     sample.append(".");
 
     const pickerSlot = controls.length;
-    const presetPicker = (value: string, options: Record<string, string>) => createElement(Select, {
-      label: presetLabel,
-      options,
-      initialValue: value,
-      selectedValue: value,
-      mutedValue: obsidianPreset(modeKey),
-      showModifiedIndicator: true,
-      markedValues: Object.keys(options).filter(isEditedPreset),
-      onChange: (id: string) => void this.plugin.selectPreset(modeKey, id),
-    });
+    const presetPicker = (value: string, options: Record<string, string>) => {
+      const ids = Object.keys(options);
+      const saved = this.plugin.settings.savedPresets;
+      const separators = ids.filter((id, index) => index === 1
+        || (index > 1 && saved[ids[index - 1]] && !saved[id]));
+      return createElement(Select, {
+        label: presetLabel,
+        options,
+        initialValue: value,
+        selectedValue: value,
+        mutedValue: obsidianPreset(modeKey),
+        showModifiedIndicator: true,
+        markedValues: ids.filter(isEditedPreset),
+        separatorBefore: separators,
+        onChange: (id: string) => void this.plugin.selectPreset(modeKey, id),
+      });
+    };
     const initialOptions = this.plugin.presetOptions(modeKey);
     let pickerState = JSON.stringify([selectedPreset, initialOptions]);
     mountControl(presetHost, presetPicker(selectedPreset, initialOptions));

@@ -3,7 +3,7 @@ import { Button } from "@base-ui/react/button";
 import { Select as SelectPrimitive } from "@base-ui/react/select";
 import { Slider as SliderPrimitive } from "@base-ui/react/slider";
 import { Switch as SwitchPrimitive } from "@base-ui/react/switch";
-import { useState, type ComponentProps, type ReactNode } from "react";
+import { Fragment, useState, type ComponentProps, type ReactNode } from "react";
 
 // shadcn/ui Base UI recipes adapted to Obsidian's CSS variables and build.
 export function Select({
@@ -13,6 +13,7 @@ export function Select({
   selectedValue,
   mutedValue,
   markedValues,
+  separatorBefore,
   showModifiedIndicator,
   onChange,
 }: {
@@ -22,6 +23,7 @@ export function Select({
   selectedValue?: string;
   mutedValue?: string;
   markedValues?: string[];
+  separatorBefore?: string[];
   showModifiedIndicator?: boolean;
   onChange: (value: string) => void;
 }) {
@@ -50,13 +52,16 @@ export function Select({
           <SelectPrimitive.Popup className="cv-ui-select-popup" data-slot="select-content">
             <SelectPrimitive.List>
               {Object.entries(options).map(([id, name]) => (
-                <SelectPrimitive.Item key={id} value={id} className="cv-ui-select-item" data-muted={id === mutedValue || undefined} data-slot="select-item">
-                  <SelectPrimitive.ItemText className="cv-ui-select-caption">
-                    {markedValues?.includes(id) && <span className="cv-panel-preset-dot cv-panel-preset-option-dot" aria-hidden="true" />}
-                    {name}
-                  </SelectPrimitive.ItemText>
-                  <SelectPrimitive.ItemIndicator className="cv-ui-select-check">✓</SelectPrimitive.ItemIndicator>
-                </SelectPrimitive.Item>
+                <Fragment key={id}>
+                  {separatorBefore?.includes(id) && <SelectPrimitive.Separator render={<hr />} className="cv-ui-select-separator" />}
+                  <SelectPrimitive.Item value={id} className="cv-ui-select-item" data-muted={id === mutedValue || undefined} data-slot="select-item">
+                    <SelectPrimitive.ItemText className="cv-ui-select-caption">
+                      {markedValues?.includes(id) && <span className="cv-panel-preset-dot cv-panel-preset-option-dot" aria-hidden="true" />}
+                      {name}
+                    </SelectPrimitive.ItemText>
+                    <SelectPrimitive.ItemIndicator className="cv-ui-select-check">✓</SelectPrimitive.ItemIndicator>
+                  </SelectPrimitive.Item>
+                </Fragment>
               ))}
             </SelectPrimitive.List>
           </SelectPrimitive.Popup>
