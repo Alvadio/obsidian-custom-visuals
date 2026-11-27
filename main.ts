@@ -377,11 +377,13 @@ export default class CustomVisualsPlugin extends Plugin {
       .map(([id, preset]) => [id, preset.name]);
     const preinstalled = Object.entries(builtIns)
       .filter(([id]) => id !== defaultId && !deletedPresets.includes(id));
-    const clean = Object.fromEntries([[defaultId, builtIns[defaultId]], ...custom, ...preinstalled]);
-    const edited = Object.entries(clean)
-      .filter(([id]) => Object.keys(presetDrafts[id] ?? {}).length > 0)
-      .map(([id, name]) => [editedPreset(id), `${name} (edited)`]);
-    return { ...clean, ...Object.fromEntries(edited) };
+    const defaultEntry = [defaultId, builtIns[defaultId]];
+    const clean = Object.fromEntries([defaultEntry, ...custom, ...preinstalled]);
+    const edited = Object.entries(presetDrafts)
+      .reverse()
+      .filter(([id, draft]) => clean[id] && Object.keys(draft).length > 0)
+      .map(([id]) => [editedPreset(id), `${clean[id]} (edited)`]);
+    return Object.fromEntries([defaultEntry, ...edited, ...custom, ...preinstalled]);
   }
 
   basePreset(id: string): string {
@@ -1112,8 +1114,9 @@ class CustomVisualsSidePanelView extends ItemView {
     const presetPicker = (value: string, options: Record<string, string>) => {
       const ids = Object.keys(options);
       const saved = this.plugin.settings.savedPresets;
+      const isCustomOption = (id: string) => isEditedPreset(id) || Boolean(saved[id]);
       const separators = ids.filter((id, index) => index === 1
-        || (index > 1 && saved[ids[index - 1]] && !saved[id]));
+        || (index > 1 && isCustomOption(ids[index - 1]) && !isCustomOption(id)));
       return createElement(Select, {
         label: presetLabel,
         options,
