@@ -686,6 +686,7 @@ class CustomVisualsSidePanelView extends ItemView {
   plugin: CustomVisualsPlugin;
   private controlsRoot: Root | null = null;
   private updatePresetPicker: (() => void) | null = null;
+  private stopSectionReveal: (() => void) | null = null;
   private openSections: Record<string, boolean> = {
     colors: true,
     typography: false,
@@ -716,6 +717,7 @@ class CustomVisualsSidePanelView extends ItemView {
   }
 
   async onClose() {
+    this.stopSectionReveal?.();
     this.controlsRoot?.unmount();
     this.controlsRoot = null;
     this.updatePresetPicker = null;
@@ -739,10 +741,42 @@ class CustomVisualsSidePanelView extends ItemView {
     }
   }
 
+  private revealLastSection(section: HTMLElement, header: HTMLElement) {
+    this.stopSectionReveal?.();
+    const pane = this.contentEl;
+    const view = pane.ownerDocument.defaultView;
+    if (!view) return;
+
+    const bottomPadding = Number.parseFloat(view.getComputedStyle(pane).paddingBlockEnd) || 0;
+    const reveal = () => {
+      const bounds = section.getBoundingClientRect();
+      const visibleBottom = pane.getBoundingClientRect().top + pane.clientTop + pane.clientHeight - bottomPadding;
+      const spaceAboveSection = bounds.top - header.getBoundingClientRect().bottom;
+      const shift = Math.min(bounds.bottom - visibleBottom, spaceAboveSection);
+      if (shift > 0) pane.scrollTop += shift;
+    };
+
+    reveal();
+    // Follow the disclosure as it grows, then leave scrolling under the user's control.
+    if (this.plugin.settings.foldDuration <= 0 || view.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const observer = new ResizeObserver(reveal);
+    const timeout = view.setTimeout(() => {
+      reveal();
+      this.stopSectionReveal?.();
+    }, this.plugin.settings.foldDuration + 50);
+    observer.observe(section);
+    this.stopSectionReveal = () => {
+      observer.disconnect();
+      view.clearTimeout(timeout);
+      this.stopSectionReveal = null;
+    };
+  }
+
   render() {
     const root = this.controlsRoot;
     if (!root) return;
 
+    this.stopSectionReveal?.();
     this.updatePresetPicker = null;
     const container = this.contentEl;
     const scrollTop = container.scrollTop;
@@ -1114,7 +1148,12 @@ class CustomVisualsSidePanelView extends ItemView {
       });
 
       details.addEventListener("toggle", () => {
+        if (!container.contains(section)) return;
+        const wasOpen = this.openSections[id];
         this.openSections[id] = details.open;
+        if (section !== container.lastElementChild) return;
+        if (!details.open) this.stopSectionReveal?.();
+        else if (!wasOpen) this.revealLastSection(section, header);
       });
       return details.createDiv({ cls: "cv-panel-section-body" });
     };
