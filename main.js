@@ -23,6 +23,7 @@ __export(main_exports, {
 });
 module.exports = __toCommonJS(main_exports);
 var import_obsidian = require("obsidian");
+var VIEW_TYPE_CUSTOM_VISUALS = "custom-visuals-panel";
 var DEFAULT_SETTINGS = {
   darkPalette: "cv-dark-dracula",
   lightPalette: "cv-light-nordic",
@@ -70,6 +71,7 @@ var DEFAULT_SETTINGS = {
   tableStriped: false,
   tableHover: false
 };
+var cloneDefaults = () => JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
 var DARK_PALETTES = {
   "cv-dark-none": "Obsidian Default (None)",
   "cv-dark-dracula": "Dracula Classic",
@@ -155,21 +157,79 @@ var OVERRIDE_VAR_KEYS = [
 var CustomVisualsPlugin = class extends import_obsidian.Plugin {
   async onload() {
     await this.loadSettings();
+    this.registerView(
+      VIEW_TYPE_CUSTOM_VISUALS,
+      (leaf) => new CustomVisualsSidePanelView(leaf, this)
+    );
+    this.addRibbonIcon("palette", "Open Custom Visuals panel", () => {
+      this.toggleSidePanel();
+    });
+    this.addCommand({
+      id: "open-custom-visuals-panel",
+      name: "Open Custom Visuals side panel",
+      callback: () => this.activateSidePanel()
+    });
     this.addSettingTab(new CustomVisualsSettingTab(this.app, this));
     this.registerEvent(
-      this.app.workspace.on("css-change", () => this.applySettings())
+      this.app.workspace.on("css-change", () => {
+        this.applySettings();
+        this.refreshOpenPanel();
+      })
     );
     this.applySettings();
   }
   onunload() {
     this.clearBodyState();
   }
-  async loadSettings() {
-    this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+  async activateSidePanel() {
+    const { workspace } = this.app;
+    let leaf = workspace.getLeavesOfType(VIEW_TYPE_CUSTOM_VISUALS)[0];
+    if (!leaf) {
+      const rightLeaf = workspace.getRightLeaf(false);
+      if (!rightLeaf) return;
+      await rightLeaf.setViewState({
+        type: VIEW_TYPE_CUSTOM_VISUALS,
+        active: true
+      });
+      leaf = rightLeaf;
+    }
+    workspace.revealLeaf(leaf);
   }
-  async saveSettings() {
+  async toggleSidePanel() {
+    const existing = this.app.workspace.getLeavesOfType(VIEW_TYPE_CUSTOM_VISUALS);
+    if (existing.length > 0) {
+      const leaf = existing[0];
+      const rightSplit = this.app.workspace.rightSplit;
+      if (rightSplit && rightSplit.collapsed) {
+        this.app.workspace.revealLeaf(leaf);
+      } else {
+        leaf.detach();
+      }
+      return;
+    }
+    await this.activateSidePanel();
+  }
+  refreshOpenPanel() {
+    for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_CUSTOM_VISUALS)) {
+      if (leaf.view instanceof CustomVisualsSidePanelView) {
+        leaf.view.render();
+      }
+    }
+  }
+  async loadSettings() {
+    const loaded = await this.loadData();
+    this.settings = Object.assign(cloneDefaults(), loaded);
+  }
+  async saveSettings(refreshPanel = true) {
     await this.saveData(this.settings);
     this.applySettings();
+    if (refreshPanel) {
+      this.refreshOpenPanel();
+    }
+  }
+  async resetAllSettings() {
+    this.settings = cloneDefaults();
+    await this.saveSettings(true);
   }
   clearBodyState() {
     const body = document.body;
@@ -237,6 +297,301 @@ var CustomVisualsPlugin = class extends import_obsidian.Plugin {
     }
   }
 };
+var CustomVisualsSidePanelView = class extends import_obsidian.ItemView {
+  constructor(leaf, plugin) {
+    super(leaf);
+    this.openSections = {
+      colors: true,
+      typography: false,
+      layout: true,
+      tables: false
+    };
+    this.plugin = plugin;
+  }
+  getViewType() {
+    return VIEW_TYPE_CUSTOM_VISUALS;
+  }
+  getDisplayText() {
+    return "Custom Visuals";
+  }
+  getIcon() {
+    return "palette";
+  }
+  async onOpen() {
+    this.render();
+  }
+  render() {
+    const container = this.contentEl;
+    const scrollTop = container.scrollTop;
+    container.empty();
+    container.addClass("cv-panel");
+    const s = this.plugin.settings;
+    const isDark = document.body.classList.contains("theme-dark");
+    const modeKey = isDark ? "dark" : "light";
+    const header = container.createDiv({ cls: "cv-panel-header" });
+    const titleWrap = header.createDiv({ cls: "cv-panel-title-wrap" });
+    titleWrap.createSpan({ cls: "cv-panel-title", text: "Custom Visuals" });
+    titleWrap.createSpan({
+      cls: "cv-panel-badge",
+      text: isDark ? "Dark" : "Light"
+    });
+    const resetAllBtn = header.createEl("button", {
+      cls: "cv-panel-icon-btn",
+      text: "\u21BA Reset",
+      attr: { title: "Reset all settings to defaults" }
+    });
+    resetAllBtn.addEventListener("click", async () => {
+      await this.plugin.resetAllSettings();
+    });
+    const addSelectRow = (parent, label, options, get, set, highlight = false) => {
+      const row = parent.createDiv({ cls: "cv-panel-row" });
+      const lbl = row.createSpan({ cls: "cv-panel-label", text: label });
+      if (highlight) lbl.addClass("is-active-mode");
+      const select = row.createEl("select", { cls: "dropdown cv-panel-select" });
+      for (const [val, text] of Object.entries(options)) {
+        const opt = select.createEl("option", { value: val, text });
+        if (val === get()) opt.selected = true;
+      }
+      select.addEventListener("change", async () => {
+        set(select.value);
+        await this.plugin.saveSettings(false);
+      });
+    };
+    const addToggleRow = (parent, label, get, set, rerenderOnToggle = false) => {
+      const row = parent.createDiv({ cls: "cv-panel-row" });
+      row.createSpan({ cls: "cv-panel-label", text: label });
+      const toggle = row.createDiv({ cls: "checkbox-container" });
+      if (get()) toggle.addClass("is-enabled");
+      toggle.addEventListener("click", async () => {
+        const next = !get();
+        set(next);
+        toggle.toggleClass("is-enabled", next);
+        await this.plugin.saveSettings(false);
+        if (rerenderOnToggle) this.render();
+      });
+    };
+    const addSliderRow = (parent, label, min, max, step, unit, get, set, def) => {
+      const block = parent.createDiv({ cls: "cv-panel-slider-block" });
+      const head = block.createDiv({ cls: "cv-panel-slider-head" });
+      head.createSpan({ cls: "cv-panel-label", text: label });
+      const valWrap = head.createDiv({ cls: "cv-panel-slider-val" });
+      const valText = valWrap.createSpan({ text: `${get()}${unit}` });
+      const resetBtn = valWrap.createEl("button", {
+        cls: "cv-panel-mini-reset",
+        text: "\u21BA",
+        attr: { title: `Reset to ${def}${unit}` }
+      });
+      const slider = block.createEl("input", {
+        cls: "slider cv-panel-slider",
+        type: "range",
+        attr: {
+          min: String(min),
+          max: String(max),
+          step: String(step),
+          value: String(get())
+        }
+      });
+      slider.addEventListener("input", () => {
+        const num = Number(slider.value);
+        set(num);
+        valText.setText(`${num}${unit}`);
+        this.plugin.applySettings();
+      });
+      slider.addEventListener("change", async () => {
+        await this.plugin.saveData(this.plugin.settings);
+      });
+      resetBtn.addEventListener("click", async () => {
+        set(def);
+        slider.value = String(def);
+        valText.setText(`${def}${unit}`);
+        await this.plugin.saveSettings(false);
+      });
+    };
+    const addColorItem = (parent, label, get, def) => {
+      const item = parent.createDiv({ cls: "cv-panel-color-item" });
+      const left = item.createDiv({ cls: "cv-panel-color-left" });
+      const input = left.createEl("input", {
+        cls: "cv-panel-color-input",
+        type: "color",
+        attr: { value: get()[modeKey] }
+      });
+      left.createSpan({ cls: "cv-panel-color-name", text: label });
+      const resetBtn = item.createEl("button", {
+        cls: "cv-panel-mini-reset",
+        text: "\u21BA",
+        attr: { title: `Reset to ${def[modeKey]}` }
+      });
+      input.addEventListener("input", () => {
+        get()[modeKey] = input.value;
+        this.plugin.applySettings();
+      });
+      input.addEventListener("change", async () => {
+        await this.plugin.saveData(this.plugin.settings);
+      });
+      resetBtn.addEventListener("click", async () => {
+        get()[modeKey] = def[modeKey];
+        input.value = def[modeKey];
+        await this.plugin.saveSettings(false);
+      });
+    };
+    const createSection = (id, title) => {
+      const details = container.createEl("details", { cls: "cv-panel-section" });
+      if (this.openSections[id]) details.setAttribute("open", "");
+      details.createEl("summary", { text: title });
+      details.addEventListener("toggle", () => {
+        this.openSections[id] = details.open;
+      });
+      return details.createDiv({ cls: "cv-panel-section-body" });
+    };
+    const presetsCard = container.createDiv({ cls: "cv-panel-card" });
+    addSelectRow(
+      presetsCard,
+      "Dark Theme",
+      DARK_PALETTES,
+      () => s.darkPalette,
+      (v) => s.darkPalette = v,
+      isDark
+    );
+    addSelectRow(
+      presetsCard,
+      "Light Theme",
+      LIGHT_PALETTES,
+      () => s.lightPalette,
+      (v) => s.lightPalette = v,
+      !isDark
+    );
+    const overrideCard = container.createDiv({ cls: "cv-panel-card" });
+    addToggleRow(
+      overrideCard,
+      "Manual Overrides",
+      () => s.useOverrides,
+      (v) => s.useOverrides = v,
+      true
+    );
+    if (!s.useOverrides) {
+      container.scrollTop = scrollTop;
+      return;
+    }
+    const colorsBody = createSection("colors", "Colors");
+    const colorGrid = colorsBody.createDiv({ cls: "cv-panel-color-grid" });
+    addColorItem(colorGrid, "Bold", () => s.overrideStrong, DEFAULT_SETTINGS.overrideStrong);
+    addColorItem(colorGrid, "Italic", () => s.overrideEm, DEFAULT_SETTINGS.overrideEm);
+    addColorItem(colorGrid, "Code", () => s.overrideCode, DEFAULT_SETTINGS.overrideCode);
+    addColorItem(colorGrid, "Code BG", () => s.overrideCodeBg, DEFAULT_SETTINGS.overrideCodeBg);
+    addColorItem(colorGrid, "Links", () => s.overrideLink, DEFAULT_SETTINGS.overrideLink);
+    addColorItem(colorGrid, "Headers", () => s.overrideHeader, DEFAULT_SETTINGS.overrideHeader);
+    const typoBody = createSection("typography", "Typography");
+    addSelectRow(typoBody, "UI Font", INTERFACE_FONTS, () => s.overrideFontInterface, (v) => s.overrideFontInterface = v);
+    addSelectRow(typoBody, "Text Font", TEXT_FONTS, () => s.overrideFontText, (v) => s.overrideFontText = v);
+    addSelectRow(typoBody, "Mono Font", MONO_FONTS, () => s.overrideFontMonospace, (v) => s.overrideFontMonospace = v);
+    addSliderRow(typoBody, "Code Size", 0.75, 1.1, 0.025, "em", () => s.overrideCodeSize, (v) => s.overrideCodeSize = v, DEFAULT_SETTINGS.overrideCodeSize);
+    const layoutBody = createSection("layout", "Reading Layout");
+    addSliderRow(layoutBody, "Body Font Size", 14, 24, 1, "px", () => s.overrideFontSize, (v) => s.overrideFontSize = v, DEFAULT_SETTINGS.overrideFontSize);
+    addSliderRow(layoutBody, "Line Height", 1.2, 2.2, 0.05, "", () => s.overrideLineHeight, (v) => s.overrideLineHeight = v, DEFAULT_SETTINGS.overrideLineHeight);
+    addSliderRow(layoutBody, "Column Width", 500, 1100, 20, "px", () => s.overrideLineWidth, (v) => s.overrideLineWidth = v, DEFAULT_SETTINGS.overrideLineWidth);
+    addSliderRow(layoutBody, "Paragraph Space", 0, 2.5, 0.1, "rem", () => s.overridePSpacing, (v) => s.overridePSpacing = v, DEFAULT_SETTINGS.overridePSpacing);
+    addSliderRow(layoutBody, "First-Line Indent", 0, 3, 0.25, "em", () => s.overrideIndent, (v) => s.overrideIndent = v, DEFAULT_SETTINGS.overrideIndent);
+    addSliderRow(layoutBody, "Line Pad Top", 0, 1.5, 0.05, "em", () => s.overrideLinePadTop, (v) => s.overrideLinePadTop = v, DEFAULT_SETTINGS.overrideLinePadTop);
+    addSliderRow(layoutBody, "Line Pad Bottom", 0, 1.5, 0.05, "em", () => s.overrideLinePadBottom, (v) => s.overrideLinePadBottom = v, DEFAULT_SETTINGS.overrideLinePadBottom);
+    addSliderRow(layoutBody, "List Spacing", 0, 0.6, 0.025, "em", () => s.overrideListSpacing, (v) => s.overrideListSpacing = v, DEFAULT_SETTINGS.overrideListSpacing);
+    addSliderRow(layoutBody, "Sublist Spacing", 0, 0.6, 0.025, "em", () => s.overrideSublistSpacing, (v) => s.overrideSublistSpacing = v, DEFAULT_SETTINGS.overrideSublistSpacing);
+    addSliderRow(layoutBody, "Heading Top Space", 0.5, 4, 0.25, "rem", () => s.overrideHeadingSpacing, (v) => s.overrideHeadingSpacing = v, DEFAULT_SETTINGS.overrideHeadingSpacing);
+    addSliderRow(layoutBody, "Heading Scale", 0.8, 1.4, 0.05, "x", () => s.overrideHeadingScale, (v) => s.overrideHeadingScale = v, DEFAULT_SETTINGS.overrideHeadingScale);
+    addSliderRow(layoutBody, "Fold Animation", 0, 400, 20, "ms", () => s.overrideFoldDuration, (v) => s.overrideFoldDuration = v, DEFAULT_SETTINGS.overrideFoldDuration);
+    addSelectRow(layoutBody, "Alignment", { initial: "Theme Default", left: "Left", justify: "Justify" }, () => s.overrideTextAlign, (v) => s.overrideTextAlign = v);
+    addSelectRow(
+      layoutBody,
+      "Link Underline",
+      {
+        "cv-link-theme": "Theme Default",
+        "cv-link-none": "Never",
+        "cv-link-hover": "On Hover",
+        "cv-link-always": "Always"
+      },
+      () => s.overrideLinkStyle,
+      (v) => s.overrideLinkStyle = v
+    );
+    const tablesBody = createSection("tables", "Tables");
+    addToggleRow(tablesBody, "Custom Cell Alignment", () => s.tableAlignStyle, (v) => s.tableAlignStyle = v, true);
+    if (s.tableAlignStyle) {
+      const sub = tablesBody.createDiv({ cls: "cv-panel-subbox" });
+      addSelectRow(
+        sub,
+        "Horizontal",
+        {
+          "cv-td-halign-default": "Default",
+          "cv-td-halign-left": "Left",
+          "cv-td-halign-center": "Center",
+          "cv-td-halign-right": "Right",
+          "cv-td-halign-justify": "Justify"
+        },
+        () => s.tableCellHalign,
+        (v) => s.tableCellHalign = v
+      );
+      addSelectRow(
+        sub,
+        "Vertical",
+        { "cv-td-valign-top": "Top", "cv-td-valign-middle": "Middle", "cv-td-valign-bottom": "Bottom" },
+        () => s.tableCellValign,
+        (v) => s.tableCellValign = v
+      );
+    }
+    addToggleRow(tablesBody, "Style Table Header", () => s.tableHeaderStyle, (v) => s.tableHeaderStyle = v, true);
+    if (s.tableHeaderStyle) {
+      const sub = tablesBody.createDiv({ cls: "cv-panel-subbox" });
+      const thColors = sub.createDiv({ cls: "cv-panel-color-grid" });
+      addColorItem(thColors, "Header BG", () => s.overrideTableHeaderBg, DEFAULT_SETTINGS.overrideTableHeaderBg);
+      addColorItem(thColors, "Header Text", () => s.overrideTableHeaderColor, DEFAULT_SETTINGS.overrideTableHeaderColor);
+      addSliderRow(sub, "Header Size", 0.75, 1.2, 0.05, "em", () => s.overrideTableHeaderSize, (v) => s.overrideTableHeaderSize = v, DEFAULT_SETTINGS.overrideTableHeaderSize);
+      addToggleRow(sub, "Uppercase", () => s.tableHeaderUppercase, (v) => s.tableHeaderUppercase = v);
+      addSelectRow(
+        sub,
+        "Header H-Align",
+        { "cv-th-halign-default": "Default", "cv-th-halign-left": "Left", "cv-th-halign-center": "Center", "cv-th-halign-right": "Right" },
+        () => s.tableHeaderHalign,
+        (v) => s.tableHeaderHalign = v
+      );
+      addSelectRow(
+        sub,
+        "Header V-Align",
+        { "cv-th-valign-default": "Default", "cv-th-valign-top": "Top", "cv-th-valign-middle": "Middle", "cv-th-valign-bottom": "Bottom" },
+        () => s.tableHeaderValign,
+        (v) => s.tableHeaderValign = v
+      );
+    }
+    addToggleRow(tablesBody, "Style First Column", () => s.tableFirstcolStyle, (v) => s.tableFirstcolStyle = v, true);
+    if (s.tableFirstcolStyle) {
+      const sub = tablesBody.createDiv({ cls: "cv-panel-subbox" });
+      const fcColors = sub.createDiv({ cls: "cv-panel-color-grid" });
+      addColorItem(fcColors, "1st Col BG", () => s.overrideTableFirstcolBg, DEFAULT_SETTINGS.overrideTableFirstcolBg);
+      addColorItem(fcColors, "1st Col Text", () => s.overrideTableFirstcolColor, DEFAULT_SETTINGS.overrideTableFirstcolColor);
+      addSelectRow(
+        sub,
+        "Weight",
+        { "400": "Normal (400)", "500": "Medium (500)", "600": "Semibold (600)", "700": "Bold (700)" },
+        () => s.overrideTableFirstcolWeight,
+        (v) => s.overrideTableFirstcolWeight = v
+      );
+      addSelectRow(
+        sub,
+        "1st Col H-Align",
+        { "cv-fc-halign-default": "Default", "cv-fc-halign-left": "Left", "cv-fc-halign-center": "Center", "cv-fc-halign-right": "Right" },
+        () => s.tableFirstcolHalign,
+        (v) => s.tableFirstcolHalign = v
+      );
+      addSelectRow(
+        sub,
+        "1st Col V-Align",
+        { "cv-fc-valign-default": "Default", "cv-fc-valign-top": "Top", "cv-fc-valign-middle": "Middle", "cv-fc-valign-bottom": "Bottom" },
+        () => s.tableFirstcolValign,
+        (v) => s.tableFirstcolValign = v
+      );
+    }
+    addToggleRow(tablesBody, "Zebra Striped Rows", () => s.tableStriped, (v) => s.tableStriped = v);
+    addToggleRow(tablesBody, "Row Hover Highlight", () => s.tableHover, (v) => s.tableHover = v);
+    container.scrollTop = scrollTop;
+  }
+};
 var CustomVisualsSettingTab = class extends import_obsidian.PluginSettingTab {
   constructor(app, plugin) {
     super(app, plugin);
@@ -278,6 +633,11 @@ var CustomVisualsSettingTab = class extends import_obsidian.PluginSettingTab {
         });
       });
     };
+    new import_obsidian.Setting(containerEl).setName("Side Panel GUI").setDesc("Open the live-tuning side panel in the right sidebar.").addButton((btn) => {
+      btn.setButtonText("Open Side Panel").setCta().onClick(() => {
+        this.plugin.activateSidePanel();
+      });
+    });
     new import_obsidian.Setting(containerEl).setName("Theme Presets").setHeading();
     addDropdown("Dark Mode Theme", DARK_PALETTES, () => s.darkPalette, (v) => s.darkPalette = v);
     addDropdown("Light Mode Theme", LIGHT_PALETTES, () => s.lightPalette, (v) => s.lightPalette = v);
