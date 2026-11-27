@@ -926,7 +926,12 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     color: var(--interactive-accent);
 }
 
-.cv-panel button.cv-ui-switch {
+.cv-panel-switch-host {
+    flex: none;
+}
+
+.cv-panel .cv-ui-switch {
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     width: 32px;
@@ -935,10 +940,10 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     border: 1px solid var(--background-modifier-border);
     border-radius: 999px;
     background: var(--background-modifier-border);
-    box-shadow: none;
+    cursor: pointer;
 }
 
-.cv-panel button.cv-ui-switch[data-checked] {
+.cv-panel .cv-ui-switch[aria-checked="true"] {
     justify-content: flex-end;
     background: var(--interactive-accent);
     border-color: var(--interactive-accent);
@@ -951,7 +956,7 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     background: var(--text-normal);
 }
 
-.cv-ui-switch[data-checked] .cv-ui-switch-thumb {
+.cv-ui-switch[aria-checked="true"] .cv-ui-switch-thumb {
     background: var(--text-on-accent);
 }
 
@@ -1331,10 +1336,11 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
 .cv-panel-seg-group {
     display: inline-flex;
     align-items: center;
+    gap: 4px;
+    padding: 3px;
     border: 1px solid var(--background-modifier-border);
     border-radius: var(--radius-s);
     background: var(--background-primary);
-    overflow: hidden;
     flex-shrink: 0;
 }
 
@@ -1342,21 +1348,18 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     background: transparent;
     box-shadow: none;
     border: none;
-    border-right: 1px solid var(--background-modifier-border);
+    border-radius: var(--radius-s);
     color: var(--text-muted);
     cursor: pointer;
-    padding: 3px 6px;
-    height: 24px;
+    padding: 3px 7px;
+    min-inline-size: 26px;
+    min-block-size: 26px;
     font-size: 10px;
     font-weight: 500;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     line-height: 1;
-}
-
-.cv-panel button.cv-panel-seg-btn:last-child {
-    border-right: none;
 }
 
 .cv-panel button.cv-panel-seg-btn:hover {
