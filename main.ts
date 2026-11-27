@@ -404,8 +404,7 @@ export default class CustomVisualsPlugin extends Plugin {
 }
 
 const SIDEBAR_SETTING_ICONS: Record<string, string> = {
-  "Dark preset": "palette",
-  "Light preset": "palette",
+  Preset: "palette",
   "Manual Overrides": "sliders-horizontal",
   Bold: "bold",
   Italic: "italic",
@@ -515,9 +514,9 @@ class CustomVisualsSidePanelView extends ItemView {
 
     const modeBtn = titleWrap.createEl("button", {
       cls: "cv-panel-mode-btn",
-      attr: { title: "Switch Obsidian Dark/Light mode" },
+      attr: { type: "button", title: isDark ? "Switch to light mode" : "Switch to dark mode" },
     });
-    const modeIcon = modeBtn.createSpan();
+    const modeIcon = modeBtn.createSpan({ cls: "cv-panel-label-icon", attr: { "aria-hidden": "true" } });
     setIcon(modeIcon, isDark ? "moon" : "sun");
     modeBtn.createSpan({ text: isDark ? "Dark" : "Light" });
     modeBtn.addEventListener("click", () => {
@@ -823,8 +822,8 @@ class CustomVisualsSidePanelView extends ItemView {
     };
 
     const presets = container.createDiv({ cls: "cv-panel-presets" });
-    const selection = presets.createDiv({ cls: "cv-panel-row" });
-    const presetLabel = isDark ? "Dark preset" : "Light preset";
+    const selection = presets.createDiv({ cls: "cv-panel-row cv-panel-preset-picker" });
+    const presetLabel = "Preset";
     const presetCaption = selection.createDiv({ cls: "cv-panel-label-wrap" });
     appendSettingIcon(presetCaption, presetLabel);
     presetCaption.createSpan({ cls: "cv-panel-label", text: presetLabel });
