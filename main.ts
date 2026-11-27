@@ -680,14 +680,14 @@ class CustomVisualsSidePanelView extends ItemView {
       icon?: string
     ) => {
       const item = parent.createDiv({ cls: "cv-panel-color-item" });
-      const left = item.createDiv({ cls: "cv-panel-color-left" });
+      const left = item.createEl("label", { cls: "cv-panel-color-label" });
       const input = left.createEl("input", {
         cls: "cv-panel-color-input",
         type: "color",
         attr: { value: get()[modeKey], "aria-label": `${label} color (${modeKey})` },
       });
       const dot = left.createSpan({ cls: "cv-panel-override-dot" });
-      const name = left.createSpan({ cls: "cv-panel-color-name", attr: { title: label } });
+      const name = left.createSpan({ cls: "cv-panel-color-name" });
       if (icon) {
         setIcon(name.createSpan({ cls: "cv-panel-label-icon", attr: { "aria-hidden": "true" } }), icon);
       }
@@ -825,7 +825,7 @@ class CustomVisualsSidePanelView extends ItemView {
     addColorItem(colorGrid, "Bold", () => s.overrideStrong, d.overrideStrong, "bold");
     addColorItem(colorGrid, "Italic", () => s.overrideEm, d.overrideEm, "italic");
     addColorItem(colorGrid, "Code", () => s.overrideCode, d.overrideCode);
-    addColorItem(colorGrid, "Code BG", () => s.overrideCodeBg, d.overrideCodeBg);
+    addColorItem(colorGrid, "Code Background", () => s.overrideCodeBg, d.overrideCodeBg);
     addColorItem(colorGrid, "Links", () => s.overrideLink, d.overrideLink, "link");
     addColorItem(colorGrid, "Headers", () => s.overrideHeader, d.overrideHeader);
 
@@ -963,7 +963,7 @@ class CustomVisualsSidePanelView extends ItemView {
     if (s.tableHeaderStyle) {
       const sub = tablesBody.createDiv({ cls: "cv-panel-subbox" });
       const thColors = sub.createDiv({ cls: "cv-panel-color-grid" });
-      addColorItem(thColors, "Header BG", () => s.overrideTableHeaderBg, d.overrideTableHeaderBg);
+      addColorItem(thColors, "Header Background", () => s.overrideTableHeaderBg, d.overrideTableHeaderBg);
       addColorItem(thColors, "Header Text", () => s.overrideTableHeaderColor, d.overrideTableHeaderColor);
       addSliderRow(sub, "Header Size", 0.75, 1.2, 0.05, "em", () => s.overrideTableHeaderSize, (v) => (s.overrideTableHeaderSize = v), d.overrideTableHeaderSize);
       addToggleRow(sub, "Uppercase", () => s.tableHeaderUppercase, (v) => (s.tableHeaderUppercase = v));
@@ -999,8 +999,8 @@ class CustomVisualsSidePanelView extends ItemView {
     if (s.tableFirstcolStyle) {
       const sub = tablesBody.createDiv({ cls: "cv-panel-subbox" });
       const fcColors = sub.createDiv({ cls: "cv-panel-color-grid" });
-      addColorItem(fcColors, "1st Col BG", () => s.overrideTableFirstcolBg, d.overrideTableFirstcolBg);
-      addColorItem(fcColors, "1st Col Text", () => s.overrideTableFirstcolColor, d.overrideTableFirstcolColor);
+      addColorItem(fcColors, "First Column Background", () => s.overrideTableFirstcolBg, d.overrideTableFirstcolBg);
+      addColorItem(fcColors, "First Column Text", () => s.overrideTableFirstcolColor, d.overrideTableFirstcolColor);
       addSelectRow(
         sub,
         "Weight",

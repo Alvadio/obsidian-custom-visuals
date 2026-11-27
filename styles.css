@@ -1113,31 +1113,35 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
 }
 
 .cv-panel-color-grid {
+    --cv-color-column-gap: 12px;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 100px), 1fr));
-    gap: 4px 8px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(144px, calc((100% - var(--cv-color-column-gap)) / 2))), 1fr));
+    gap: 4px var(--cv-color-column-gap);
 }
 
 .cv-panel-color-item {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    justify-content: space-between;
-    gap: 6px;
+    gap: 4px;
+    min-height: 32px;
     padding: 2px 4px;
 }
 
-.cv-panel-color-left {
-    display: flex;
+.cv-panel-color-label {
+    display: grid;
+    grid-template-columns: auto 6px minmax(0, 1fr);
     align-items: center;
-    gap: 6px;
+    gap: 5px;
     min-width: 0;
+    cursor: pointer;
 }
 
 .cv-panel-color-input {
     -webkit-appearance: none;
     appearance: none;
-    width: 18px;
-    height: 18px;
+    width: 24px;
+    height: 24px;
     padding: 0;
     border: 1px solid var(--background-modifier-border);
     border-radius: var(--radius-s);
@@ -1156,14 +1160,12 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
 }
 
 .cv-panel-color-name {
-    font-size: 11px;
+    font-size: var(--font-ui-small);
     color: var(--text-normal);
 }
 
 .cv-panel-color-text {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
 }
 
 .cv-panel-mini-reset {
