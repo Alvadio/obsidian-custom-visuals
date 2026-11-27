@@ -756,6 +756,27 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     content: "";
 }
 
+@keyframes cv-header-fade {
+    from {
+        opacity: 1;
+        transform: translateY(0);
+    }
+    to {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: scroll()) {
+        .cv-panel-header {
+            animation: cv-header-fade linear both;
+            animation-timeline: scroll(nearest block);
+            animation-range: 0px 56px;
+        }
+    }
+}
+
 .cv-panel-header-actions {
     display: inline-flex;
     align-items: center;
@@ -1221,6 +1242,14 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     border-block-end: 1px solid var(--background-modifier-border);
 }
 
+.cv-panel > .cv-panel-section:last-child {
+    border-block-end: 0;
+}
+
+.cv-panel > .cv-panel-section:last-child:has(> .cv-panel-disclosure[open]) {
+    min-block-size: calc(100% - var(--cv-sticky-offset, 48px));
+}
+
 .cv-panel-disclosure > summary {
     position: sticky;
     inset-block-start: var(--cv-sticky-offset, 48px);
@@ -1240,7 +1269,15 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
 }
 
 .cv-panel-disclosure > summary:hover {
-    background: var(--background-modifier-hover);
+    background: linear-gradient(var(--background-modifier-hover), var(--background-modifier-hover)),
+        var(--background-secondary, var(--background-primary));
+}
+
+.cv-panel-disclosure[open] > summary {
+    border-block-end: 1px solid var(--background-modifier-border);
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
 }
 
 .cv-panel-disclosure > summary::-webkit-details-marker {
