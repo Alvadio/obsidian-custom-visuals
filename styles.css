@@ -937,3 +937,100 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     padding-left: 8px;
     border-left: 2px solid var(--background-modifier-border);
 }
+
+.cv-panel-mode-btn {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: 1px solid var(--background-modifier-border);
+    background: var(--background-primary);
+    color: var(--text-muted);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    line-height: 1.3;
+}
+
+.cv-panel-mode-btn:hover {
+    background: var(--background-modifier-hover);
+    color: var(--text-normal);
+}
+
+.cv-panel-override-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--interactive-accent);
+    flex-shrink: 0;
+    opacity: 0;
+    transition: opacity 120ms ease;
+}
+
+.cv-panel-override-dot.is-modified {
+    opacity: 1;
+}
+
+.cv-panel-label-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+}
+
+.cv-panel-summary-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+    margin-right: 6px;
+}
+
+.cv-panel-seg-group {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: var(--radius-s);
+    background: var(--background-primary);
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.cv-panel-seg-btn {
+    background: transparent;
+    border: none;
+    border-right: 1px solid var(--background-modifier-border);
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 3px 6px;
+    height: 24px;
+    font-size: 10px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+}
+
+.cv-panel-seg-btn:last-child {
+    border-right: none;
+}
+
+.cv-panel-seg-btn:hover {
+    background: var(--background-modifier-hover);
+    color: var(--text-normal);
+}
+
+.cv-panel-seg-btn.is-active {
+    background: var(--interactive-accent);
+    color: var(--text-on-accent);
+}
+
+.cv-panel-seg-btn svg {
+    width: 13px;
+    height: 13px;
+}

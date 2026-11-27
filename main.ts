@@ -1,4 +1,4 @@
-import { App, ItemView, Plugin, PluginSettingTab, Setting, WorkspaceLeaf } from "obsidian";
+import { App, ItemView, Plugin, PluginSettingTab, Setting, WorkspaceLeaf, setIcon } from "obsidian";
 
 const VIEW_TYPE_CUSTOM_VISUALS = "custom-visuals-panel";
 
@@ -206,6 +206,13 @@ const OVERRIDE_VAR_KEYS = [
   "--override-table-firstcol-weight",
 ];
 
+interface SegmentedOption {
+  value: string;
+  label: string;
+  icon?: string;
+  text?: string;
+}
+
 export default class CustomVisualsPlugin extends Plugin {
   settings: CustomVisualsSettings;
 
@@ -274,6 +281,12 @@ export default class CustomVisualsPlugin extends Plugin {
       return;
     }
     await this.activateSidePanel();
+  }
+
+  toggleColorScheme() {
+    const isDark = document.body.classList.contains("theme-dark");
+    const cmdId = isDark ? "theme:use-light" : "theme:use-dark";
+    (this.app as any).commands?.executeCommandById?.(cmdId);
   }
 
   refreshOpenPanel() {
@@ -417,16 +430,24 @@ class CustomVisualsSidePanelView extends ItemView {
     container.addClass("cv-panel");
 
     const s = this.plugin.settings;
+    const d = DEFAULT_SETTINGS;
     const isDark = document.body.classList.contains("theme-dark");
     const modeKey = isDark ? "dark" : "light";
 
-    // Header
+    // Header with clickable Dark/Light preview toggle
     const header = container.createDiv({ cls: "cv-panel-header" });
     const titleWrap = header.createDiv({ cls: "cv-panel-title-wrap" });
     titleWrap.createSpan({ cls: "cv-panel-title", text: "Custom Visuals" });
-    titleWrap.createSpan({
-      cls: "cv-panel-badge",
-      text: isDark ? "Dark" : "Light",
+
+    const modeBtn = titleWrap.createEl("button", {
+      cls: "cv-panel-mode-btn",
+      attr: { title: "Switch Obsidian Dark/Light mode" },
+    });
+    const modeIcon = modeBtn.createSpan();
+    setIcon(modeIcon, isDark ? "moon" : "sun");
+    modeBtn.createSpan({ text: isDark ? "Dark" : "Light" });
+    modeBtn.addEventListener("click", () => {
+      this.plugin.toggleColorScheme();
     });
 
     const resetAllBtn = header.createEl("button", {
@@ -445,11 +466,24 @@ class CustomVisualsSidePanelView extends ItemView {
       options: Record<string, string>,
       get: () => string,
       set: (v: string) => void,
+      defVal?: string,
       highlight = false
     ) => {
       const row = parent.createDiv({ cls: "cv-panel-row" });
-      const lbl = row.createSpan({ cls: "cv-panel-label", text: label });
+      const lblWrap = row.createDiv({ cls: "cv-panel-label-wrap" });
+      const dot =
+        defVal !== undefined
+          ? lblWrap.createSpan({ cls: "cv-panel-override-dot" })
+          : null;
+      const lbl = lblWrap.createSpan({ cls: "cv-panel-label", text: label });
       if (highlight) lbl.addClass("is-active-mode");
+
+      const updateDot = () => {
+        if (dot && defVal !== undefined) {
+          dot.toggleClass("is-modified", get() !== defVal);
+        }
+      };
+      updateDot();
 
       const select = row.createEl("select", { cls: "dropdown cv-panel-select" });
       for (const [val, text] of Object.entries(options)) {
@@ -458,8 +492,53 @@ class CustomVisualsSidePanelView extends ItemView {
       }
       select.addEventListener("change", async () => {
         set(select.value);
+        updateDot();
         await this.plugin.saveSettings(false);
       });
+    };
+
+    const addSegmentedRow = (
+      parent: HTMLElement,
+      label: string,
+      options: SegmentedOption[],
+      get: () => string,
+      set: (v: string) => void,
+      defVal: string
+    ) => {
+      const row = parent.createDiv({ cls: "cv-panel-row" });
+      const lblWrap = row.createDiv({ cls: "cv-panel-label-wrap" });
+      const dot = lblWrap.createSpan({ cls: "cv-panel-override-dot" });
+      lblWrap.createSpan({ cls: "cv-panel-label", text: label });
+
+      const group = row.createDiv({ cls: "cv-panel-seg-group" });
+      const buttons: { val: string; el: HTMLButtonElement }[] = [];
+
+      const syncUI = () => {
+        const cur = get();
+        dot.toggleClass("is-modified", cur !== defVal);
+        for (const b of buttons) {
+          b.el.toggleClass("is-active", b.val === cur);
+        }
+      };
+
+      for (const opt of options) {
+        const btn = group.createEl("button", {
+          cls: "cv-panel-seg-btn",
+          attr: { title: opt.label, type: "button" },
+        });
+        if (opt.icon) {
+          setIcon(btn, opt.icon);
+        } else {
+          btn.setText(opt.text ?? opt.label);
+        }
+        btn.addEventListener("click", async () => {
+          set(opt.value);
+          syncUI();
+          await this.plugin.saveSettings(false);
+        });
+        buttons.push({ val: opt.value, el: btn });
+      }
+      syncUI();
     };
 
     const addToggleRow = (
@@ -496,7 +575,9 @@ class CustomVisualsSidePanelView extends ItemView {
     ) => {
       const block = parent.createDiv({ cls: "cv-panel-slider-block" });
       const head = block.createDiv({ cls: "cv-panel-slider-head" });
-      head.createSpan({ cls: "cv-panel-label", text: label });
+      const lblWrap = head.createDiv({ cls: "cv-panel-label-wrap" });
+      const dot = lblWrap.createSpan({ cls: "cv-panel-override-dot" });
+      lblWrap.createSpan({ cls: "cv-panel-label", text: label });
 
       const valWrap = head.createDiv({ cls: "cv-panel-slider-val" });
       const valText = valWrap.createSpan({ text: `${get()}${unit}` });
@@ -505,6 +586,9 @@ class CustomVisualsSidePanelView extends ItemView {
         text: "↺",
         attr: { title: `Reset to ${def}${unit}` },
       });
+
+      const syncDot = () => dot.toggleClass("is-modified", get() !== def);
+      syncDot();
 
       const slider = block.createEl("input", {
         cls: "slider cv-panel-slider",
@@ -517,15 +601,14 @@ class CustomVisualsSidePanelView extends ItemView {
         },
       });
 
-      // Live visual feedback while dragging
       slider.addEventListener("input", () => {
         const num = Number(slider.value);
         set(num);
         valText.setText(`${num}${unit}`);
+        syncDot();
         this.plugin.applySettings();
       });
 
-      // Persist when drag finishes
       slider.addEventListener("change", async () => {
         await this.plugin.saveData(this.plugin.settings);
       });
@@ -534,6 +617,7 @@ class CustomVisualsSidePanelView extends ItemView {
         set(def);
         slider.value = String(def);
         valText.setText(`${def}${unit}`);
+        syncDot();
         await this.plugin.saveSettings(false);
       });
     };
@@ -551,7 +635,12 @@ class CustomVisualsSidePanelView extends ItemView {
         type: "color",
         attr: { value: get()[modeKey] },
       });
+      const dot = left.createSpan({ cls: "cv-panel-override-dot" });
       left.createSpan({ cls: "cv-panel-color-name", text: label });
+
+      const syncDot = () =>
+        dot.toggleClass("is-modified", get()[modeKey].toLowerCase() !== def[modeKey].toLowerCase());
+      syncDot();
 
       const resetBtn = item.createEl("button", {
         cls: "cv-panel-mini-reset",
@@ -559,9 +648,9 @@ class CustomVisualsSidePanelView extends ItemView {
         attr: { title: `Reset to ${def[modeKey]}` },
       });
 
-      // Instant feedback while dragging color picker
       input.addEventListener("input", () => {
         get()[modeKey] = input.value;
+        syncDot();
         this.plugin.applySettings();
       });
 
@@ -572,14 +661,33 @@ class CustomVisualsSidePanelView extends ItemView {
       resetBtn.addEventListener("click", async () => {
         get()[modeKey] = def[modeKey];
         input.value = def[modeKey];
+        syncDot();
         await this.plugin.saveSettings(false);
       });
     };
 
-    const createSection = (id: string, title: string): HTMLElement => {
+    const createSection = (
+      id: string,
+      title: string,
+      onReset: () => Promise<void>
+    ): HTMLElement => {
       const details = container.createEl("details", { cls: "cv-panel-section" });
       if (this.openSections[id]) details.setAttribute("open", "");
-      details.createEl("summary", { text: title });
+      const summary = details.createEl("summary");
+      summary.createSpan({ text: title });
+
+      const right = summary.createDiv({ cls: "cv-panel-summary-right" });
+      const resetBtn = right.createEl("button", {
+        cls: "cv-panel-mini-reset",
+        text: "↺",
+        attr: { title: `Reset ${title} section` },
+      });
+      resetBtn.addEventListener("click", async (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        await onReset();
+      });
+
       details.addEventListener("toggle", () => {
         this.openSections[id] = details.open;
       });
@@ -594,6 +702,7 @@ class CustomVisualsSidePanelView extends ItemView {
       DARK_PALETTES,
       () => s.darkPalette,
       (v) => (s.darkPalette = v),
+      undefined,
       isDark
     );
     addSelectRow(
@@ -602,6 +711,7 @@ class CustomVisualsSidePanelView extends ItemView {
       LIGHT_PALETTES,
       () => s.lightPalette,
       (v) => (s.lightPalette = v),
+      undefined,
       !isDark
     );
 
@@ -621,37 +731,79 @@ class CustomVisualsSidePanelView extends ItemView {
     }
 
     // 1. Colors
-    const colorsBody = createSection("colors", "Colors");
+    const colorsBody = createSection("colors", "Colors", async () => {
+      const fresh = cloneDefaults();
+      s.overrideStrong[modeKey] = fresh.overrideStrong[modeKey];
+      s.overrideEm[modeKey] = fresh.overrideEm[modeKey];
+      s.overrideCode[modeKey] = fresh.overrideCode[modeKey];
+      s.overrideCodeBg[modeKey] = fresh.overrideCodeBg[modeKey];
+      s.overrideLink[modeKey] = fresh.overrideLink[modeKey];
+      s.overrideHeader[modeKey] = fresh.overrideHeader[modeKey];
+      await this.plugin.saveSettings(true);
+    });
     const colorGrid = colorsBody.createDiv({ cls: "cv-panel-color-grid" });
-    addColorItem(colorGrid, "Bold", () => s.overrideStrong, DEFAULT_SETTINGS.overrideStrong);
-    addColorItem(colorGrid, "Italic", () => s.overrideEm, DEFAULT_SETTINGS.overrideEm);
-    addColorItem(colorGrid, "Code", () => s.overrideCode, DEFAULT_SETTINGS.overrideCode);
-    addColorItem(colorGrid, "Code BG", () => s.overrideCodeBg, DEFAULT_SETTINGS.overrideCodeBg);
-    addColorItem(colorGrid, "Links", () => s.overrideLink, DEFAULT_SETTINGS.overrideLink);
-    addColorItem(colorGrid, "Headers", () => s.overrideHeader, DEFAULT_SETTINGS.overrideHeader);
+    addColorItem(colorGrid, "Bold", () => s.overrideStrong, d.overrideStrong);
+    addColorItem(colorGrid, "Italic", () => s.overrideEm, d.overrideEm);
+    addColorItem(colorGrid, "Code", () => s.overrideCode, d.overrideCode);
+    addColorItem(colorGrid, "Code BG", () => s.overrideCodeBg, d.overrideCodeBg);
+    addColorItem(colorGrid, "Links", () => s.overrideLink, d.overrideLink);
+    addColorItem(colorGrid, "Headers", () => s.overrideHeader, d.overrideHeader);
 
     // 2. Typography
-    const typoBody = createSection("typography", "Typography");
-    addSelectRow(typoBody, "UI Font", INTERFACE_FONTS, () => s.overrideFontInterface, (v) => (s.overrideFontInterface = v));
-    addSelectRow(typoBody, "Text Font", TEXT_FONTS, () => s.overrideFontText, (v) => (s.overrideFontText = v));
-    addSelectRow(typoBody, "Mono Font", MONO_FONTS, () => s.overrideFontMonospace, (v) => (s.overrideFontMonospace = v));
-    addSliderRow(typoBody, "Code Size", 0.75, 1.1, 0.025, "em", () => s.overrideCodeSize, (v) => (s.overrideCodeSize = v), DEFAULT_SETTINGS.overrideCodeSize);
+    const typoBody = createSection("typography", "Typography", async () => {
+      s.overrideFontInterface = d.overrideFontInterface;
+      s.overrideFontText = d.overrideFontText;
+      s.overrideFontMonospace = d.overrideFontMonospace;
+      s.overrideCodeSize = d.overrideCodeSize;
+      await this.plugin.saveSettings(true);
+    });
+    addSelectRow(typoBody, "UI Font", INTERFACE_FONTS, () => s.overrideFontInterface, (v) => (s.overrideFontInterface = v), d.overrideFontInterface);
+    addSelectRow(typoBody, "Text Font", TEXT_FONTS, () => s.overrideFontText, (v) => (s.overrideFontText = v), d.overrideFontText);
+    addSelectRow(typoBody, "Mono Font", MONO_FONTS, () => s.overrideFontMonospace, (v) => (s.overrideFontMonospace = v), d.overrideFontMonospace);
+    addSliderRow(typoBody, "Code Size", 0.75, 1.1, 0.025, "em", () => s.overrideCodeSize, (v) => (s.overrideCodeSize = v), d.overrideCodeSize);
 
     // 3. Reading Layout
-    const layoutBody = createSection("layout", "Reading Layout");
-    addSliderRow(layoutBody, "Body Font Size", 14, 24, 1, "px", () => s.overrideFontSize, (v) => (s.overrideFontSize = v), DEFAULT_SETTINGS.overrideFontSize);
-    addSliderRow(layoutBody, "Line Height", 1.2, 2.2, 0.05, "", () => s.overrideLineHeight, (v) => (s.overrideLineHeight = v), DEFAULT_SETTINGS.overrideLineHeight);
-    addSliderRow(layoutBody, "Column Width", 500, 1100, 20, "px", () => s.overrideLineWidth, (v) => (s.overrideLineWidth = v), DEFAULT_SETTINGS.overrideLineWidth);
-    addSliderRow(layoutBody, "Paragraph Space", 0, 2.5, 0.1, "rem", () => s.overridePSpacing, (v) => (s.overridePSpacing = v), DEFAULT_SETTINGS.overridePSpacing);
-    addSliderRow(layoutBody, "First-Line Indent", 0, 3, 0.25, "em", () => s.overrideIndent, (v) => (s.overrideIndent = v), DEFAULT_SETTINGS.overrideIndent);
-    addSliderRow(layoutBody, "Line Pad Top", 0, 1.5, 0.05, "em", () => s.overrideLinePadTop, (v) => (s.overrideLinePadTop = v), DEFAULT_SETTINGS.overrideLinePadTop);
-    addSliderRow(layoutBody, "Line Pad Bottom", 0, 1.5, 0.05, "em", () => s.overrideLinePadBottom, (v) => (s.overrideLinePadBottom = v), DEFAULT_SETTINGS.overrideLinePadBottom);
-    addSliderRow(layoutBody, "List Spacing", 0, 0.6, 0.025, "em", () => s.overrideListSpacing, (v) => (s.overrideListSpacing = v), DEFAULT_SETTINGS.overrideListSpacing);
-    addSliderRow(layoutBody, "Sublist Spacing", 0, 0.6, 0.025, "em", () => s.overrideSublistSpacing, (v) => (s.overrideSublistSpacing = v), DEFAULT_SETTINGS.overrideSublistSpacing);
-    addSliderRow(layoutBody, "Heading Top Space", 0.5, 4, 0.25, "rem", () => s.overrideHeadingSpacing, (v) => (s.overrideHeadingSpacing = v), DEFAULT_SETTINGS.overrideHeadingSpacing);
-    addSliderRow(layoutBody, "Heading Scale", 0.8, 1.4, 0.05, "x", () => s.overrideHeadingScale, (v) => (s.overrideHeadingScale = v), DEFAULT_SETTINGS.overrideHeadingScale);
-    addSliderRow(layoutBody, "Fold Animation", 0, 400, 20, "ms", () => s.overrideFoldDuration, (v) => (s.overrideFoldDuration = v), DEFAULT_SETTINGS.overrideFoldDuration);
-    addSelectRow(layoutBody, "Alignment", { initial: "Theme Default", left: "Left", justify: "Justify" }, () => s.overrideTextAlign, (v) => (s.overrideTextAlign = v));
+    const layoutBody = createSection("layout", "Reading Layout", async () => {
+      s.overrideFontSize = d.overrideFontSize;
+      s.overrideLineHeight = d.overrideLineHeight;
+      s.overrideLineWidth = d.overrideLineWidth;
+      s.overridePSpacing = d.overridePSpacing;
+      s.overrideIndent = d.overrideIndent;
+      s.overrideLinePadTop = d.overrideLinePadTop;
+      s.overrideLinePadBottom = d.overrideLinePadBottom;
+      s.overrideListSpacing = d.overrideListSpacing;
+      s.overrideSublistSpacing = d.overrideSublistSpacing;
+      s.overrideHeadingSpacing = d.overrideHeadingSpacing;
+      s.overrideHeadingScale = d.overrideHeadingScale;
+      s.overrideFoldDuration = d.overrideFoldDuration;
+      s.overrideTextAlign = d.overrideTextAlign;
+      s.overrideLinkStyle = d.overrideLinkStyle;
+      await this.plugin.saveSettings(true);
+    });
+    addSliderRow(layoutBody, "Body Font Size", 14, 24, 1, "px", () => s.overrideFontSize, (v) => (s.overrideFontSize = v), d.overrideFontSize);
+    addSliderRow(layoutBody, "Line Height", 1.2, 2.2, 0.05, "", () => s.overrideLineHeight, (v) => (s.overrideLineHeight = v), d.overrideLineHeight);
+    addSliderRow(layoutBody, "Column Width", 500, 1100, 20, "px", () => s.overrideLineWidth, (v) => (s.overrideLineWidth = v), d.overrideLineWidth);
+    addSliderRow(layoutBody, "Paragraph Space", 0, 2.5, 0.1, "rem", () => s.overridePSpacing, (v) => (s.overridePSpacing = v), d.overridePSpacing);
+    addSliderRow(layoutBody, "First-Line Indent", 0, 3, 0.25, "em", () => s.overrideIndent, (v) => (s.overrideIndent = v), d.overrideIndent);
+    addSliderRow(layoutBody, "Line Pad Top", 0, 1.5, 0.05, "em", () => s.overrideLinePadTop, (v) => (s.overrideLinePadTop = v), d.overrideLinePadTop);
+    addSliderRow(layoutBody, "Line Pad Bottom", 0, 1.5, 0.05, "em", () => s.overrideLinePadBottom, (v) => (s.overrideLinePadBottom = v), d.overrideLinePadBottom);
+    addSliderRow(layoutBody, "List Spacing", 0, 0.6, 0.025, "em", () => s.overrideListSpacing, (v) => (s.overrideListSpacing = v), d.overrideListSpacing);
+    addSliderRow(layoutBody, "Sublist Spacing", 0, 0.6, 0.025, "em", () => s.overrideSublistSpacing, (v) => (s.overrideSublistSpacing = v), d.overrideSublistSpacing);
+    addSliderRow(layoutBody, "Heading Top Space", 0.5, 4, 0.25, "rem", () => s.overrideHeadingSpacing, (v) => (s.overrideHeadingSpacing = v), d.overrideHeadingSpacing);
+    addSliderRow(layoutBody, "Heading Scale", 0.8, 1.4, 0.05, "x", () => s.overrideHeadingScale, (v) => (s.overrideHeadingScale = v), d.overrideHeadingScale);
+    addSliderRow(layoutBody, "Fold Animation", 0, 400, 20, "ms", () => s.overrideFoldDuration, (v) => (s.overrideFoldDuration = v), d.overrideFoldDuration);
+    addSegmentedRow(
+      layoutBody,
+      "Alignment",
+      [
+        { value: "initial", label: "Theme Default", text: "Auto" },
+        { value: "left", label: "Left", icon: "align-left" },
+        { value: "justify", label: "Justify", icon: "align-justify" },
+      ],
+      () => s.overrideTextAlign,
+      (v) => (s.overrideTextAlign = v),
+      d.overrideTextAlign
+    );
     addSelectRow(
       layoutBody,
       "Link Underline",
@@ -662,33 +814,62 @@ class CustomVisualsSidePanelView extends ItemView {
         "cv-link-always": "Always",
       },
       () => s.overrideLinkStyle,
-      (v) => (s.overrideLinkStyle = v)
+      (v) => (s.overrideLinkStyle = v),
+      d.overrideLinkStyle
     );
 
     // 4. Tables
-    const tablesBody = createSection("tables", "Tables");
+    const tablesBody = createSection("tables", "Tables", async () => {
+      const fresh = cloneDefaults();
+      s.tableAlignStyle = fresh.tableAlignStyle;
+      s.tableCellHalign = fresh.tableCellHalign;
+      s.tableCellValign = fresh.tableCellValign;
+      s.tableHeaderStyle = fresh.tableHeaderStyle;
+      s.overrideTableHeaderBg[modeKey] = fresh.overrideTableHeaderBg[modeKey];
+      s.overrideTableHeaderColor[modeKey] = fresh.overrideTableHeaderColor[modeKey];
+      s.overrideTableHeaderSize = fresh.overrideTableHeaderSize;
+      s.tableHeaderUppercase = fresh.tableHeaderUppercase;
+      s.tableHeaderHalign = fresh.tableHeaderHalign;
+      s.tableHeaderValign = fresh.tableHeaderValign;
+      s.tableFirstcolStyle = fresh.tableFirstcolStyle;
+      s.overrideTableFirstcolBg[modeKey] = fresh.overrideTableFirstcolBg[modeKey];
+      s.overrideTableFirstcolColor[modeKey] = fresh.overrideTableFirstcolColor[modeKey];
+      s.overrideTableFirstcolWeight = fresh.overrideTableFirstcolWeight;
+      s.tableFirstcolHalign = fresh.tableFirstcolHalign;
+      s.tableFirstcolValign = fresh.tableFirstcolValign;
+      s.tableStriped = fresh.tableStriped;
+      s.tableHover = fresh.tableHover;
+      await this.plugin.saveSettings(true);
+    });
+
     addToggleRow(tablesBody, "Custom Cell Alignment", () => s.tableAlignStyle, (v) => (s.tableAlignStyle = v), true);
     if (s.tableAlignStyle) {
       const sub = tablesBody.createDiv({ cls: "cv-panel-subbox" });
-      addSelectRow(
+      addSegmentedRow(
         sub,
-        "Horizontal",
-        {
-          "cv-td-halign-default": "Default",
-          "cv-td-halign-left": "Left",
-          "cv-td-halign-center": "Center",
-          "cv-td-halign-right": "Right",
-          "cv-td-halign-justify": "Justify",
-        },
+        "H-Align",
+        [
+          { value: "cv-td-halign-default", label: "Default (Markdown)", text: "Auto" },
+          { value: "cv-td-halign-left", label: "Left", icon: "align-left" },
+          { value: "cv-td-halign-center", label: "Center", icon: "align-center" },
+          { value: "cv-td-halign-right", label: "Right", icon: "align-right" },
+          { value: "cv-td-halign-justify", label: "Justify", icon: "align-justify" },
+        ],
         () => s.tableCellHalign,
-        (v) => (s.tableCellHalign = v)
+        (v) => (s.tableCellHalign = v),
+        d.tableCellHalign
       );
-      addSelectRow(
+      addSegmentedRow(
         sub,
-        "Vertical",
-        { "cv-td-valign-top": "Top", "cv-td-valign-middle": "Middle", "cv-td-valign-bottom": "Bottom" },
+        "V-Align",
+        [
+          { value: "cv-td-valign-top", label: "Top", icon: "arrow-up" },
+          { value: "cv-td-valign-middle", label: "Middle", icon: "minus" },
+          { value: "cv-td-valign-bottom", label: "Bottom", icon: "arrow-down" },
+        ],
         () => s.tableCellValign,
-        (v) => (s.tableCellValign = v)
+        (v) => (s.tableCellValign = v),
+        d.tableCellValign
       );
     }
 
@@ -696,23 +877,35 @@ class CustomVisualsSidePanelView extends ItemView {
     if (s.tableHeaderStyle) {
       const sub = tablesBody.createDiv({ cls: "cv-panel-subbox" });
       const thColors = sub.createDiv({ cls: "cv-panel-color-grid" });
-      addColorItem(thColors, "Header BG", () => s.overrideTableHeaderBg, DEFAULT_SETTINGS.overrideTableHeaderBg);
-      addColorItem(thColors, "Header Text", () => s.overrideTableHeaderColor, DEFAULT_SETTINGS.overrideTableHeaderColor);
-      addSliderRow(sub, "Header Size", 0.75, 1.2, 0.05, "em", () => s.overrideTableHeaderSize, (v) => (s.overrideTableHeaderSize = v), DEFAULT_SETTINGS.overrideTableHeaderSize);
+      addColorItem(thColors, "Header BG", () => s.overrideTableHeaderBg, d.overrideTableHeaderBg);
+      addColorItem(thColors, "Header Text", () => s.overrideTableHeaderColor, d.overrideTableHeaderColor);
+      addSliderRow(sub, "Header Size", 0.75, 1.2, 0.05, "em", () => s.overrideTableHeaderSize, (v) => (s.overrideTableHeaderSize = v), d.overrideTableHeaderSize);
       addToggleRow(sub, "Uppercase", () => s.tableHeaderUppercase, (v) => (s.tableHeaderUppercase = v));
-      addSelectRow(
+      addSegmentedRow(
         sub,
-        "Header H-Align",
-        { "cv-th-halign-default": "Default", "cv-th-halign-left": "Left", "cv-th-halign-center": "Center", "cv-th-halign-right": "Right" },
+        "H-Align",
+        [
+          { value: "cv-th-halign-default", label: "Default", text: "Auto" },
+          { value: "cv-th-halign-left", label: "Left", icon: "align-left" },
+          { value: "cv-th-halign-center", label: "Center", icon: "align-center" },
+          { value: "cv-th-halign-right", label: "Right", icon: "align-right" },
+        ],
         () => s.tableHeaderHalign,
-        (v) => (s.tableHeaderHalign = v)
+        (v) => (s.tableHeaderHalign = v),
+        d.tableHeaderHalign
       );
-      addSelectRow(
+      addSegmentedRow(
         sub,
-        "Header V-Align",
-        { "cv-th-valign-default": "Default", "cv-th-valign-top": "Top", "cv-th-valign-middle": "Middle", "cv-th-valign-bottom": "Bottom" },
+        "V-Align",
+        [
+          { value: "cv-th-valign-default", label: "Default", text: "Auto" },
+          { value: "cv-th-valign-top", label: "Top", icon: "arrow-up" },
+          { value: "cv-th-valign-middle", label: "Middle", icon: "minus" },
+          { value: "cv-th-valign-bottom", label: "Bottom", icon: "arrow-down" },
+        ],
         () => s.tableHeaderValign,
-        (v) => (s.tableHeaderValign = v)
+        (v) => (s.tableHeaderValign = v),
+        d.tableHeaderValign
       );
     }
 
@@ -720,28 +913,41 @@ class CustomVisualsSidePanelView extends ItemView {
     if (s.tableFirstcolStyle) {
       const sub = tablesBody.createDiv({ cls: "cv-panel-subbox" });
       const fcColors = sub.createDiv({ cls: "cv-panel-color-grid" });
-      addColorItem(fcColors, "1st Col BG", () => s.overrideTableFirstcolBg, DEFAULT_SETTINGS.overrideTableFirstcolBg);
-      addColorItem(fcColors, "1st Col Text", () => s.overrideTableFirstcolColor, DEFAULT_SETTINGS.overrideTableFirstcolColor);
+      addColorItem(fcColors, "1st Col BG", () => s.overrideTableFirstcolBg, d.overrideTableFirstcolBg);
+      addColorItem(fcColors, "1st Col Text", () => s.overrideTableFirstcolColor, d.overrideTableFirstcolColor);
       addSelectRow(
         sub,
         "Weight",
         { "400": "Normal (400)", "500": "Medium (500)", "600": "Semibold (600)", "700": "Bold (700)" },
         () => s.overrideTableFirstcolWeight,
-        (v) => (s.overrideTableFirstcolWeight = v)
+        (v) => (s.overrideTableFirstcolWeight = v),
+        d.overrideTableFirstcolWeight
       );
-      addSelectRow(
+      addSegmentedRow(
         sub,
-        "1st Col H-Align",
-        { "cv-fc-halign-default": "Default", "cv-fc-halign-left": "Left", "cv-fc-halign-center": "Center", "cv-fc-halign-right": "Right" },
+        "H-Align",
+        [
+          { value: "cv-fc-halign-default", label: "Default", text: "Auto" },
+          { value: "cv-fc-halign-left", label: "Left", icon: "align-left" },
+          { value: "cv-fc-halign-center", label: "Center", icon: "align-center" },
+          { value: "cv-fc-halign-right", label: "Right", icon: "align-right" },
+        ],
         () => s.tableFirstcolHalign,
-        (v) => (s.tableFirstcolHalign = v)
+        (v) => (s.tableFirstcolHalign = v),
+        d.tableFirstcolHalign
       );
-      addSelectRow(
+      addSegmentedRow(
         sub,
-        "1st Col V-Align",
-        { "cv-fc-valign-default": "Default", "cv-fc-valign-top": "Top", "cv-fc-valign-middle": "Middle", "cv-fc-valign-bottom": "Bottom" },
+        "V-Align",
+        [
+          { value: "cv-fc-valign-default", label: "Default", text: "Auto" },
+          { value: "cv-fc-valign-top", label: "Top", icon: "arrow-up" },
+          { value: "cv-fc-valign-middle", label: "Middle", icon: "minus" },
+          { value: "cv-fc-valign-bottom", label: "Bottom", icon: "arrow-down" },
+        ],
         () => s.tableFirstcolValign,
-        (v) => (s.tableFirstcolValign = v)
+        (v) => (s.tableFirstcolValign = v),
+        d.tableFirstcolValign
       );
     }
 
