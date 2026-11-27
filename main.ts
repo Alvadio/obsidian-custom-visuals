@@ -44,7 +44,6 @@ interface PresetValues {
   overrideLinkStyle: string;
 
   // Tables
-  tableAlignStyle: boolean;
   tableCellHalign: string;
   tableCellValign: string;
   tableHeaderStyle: boolean;
@@ -82,8 +81,11 @@ interface CustomVisualsSettings extends PresetValues {
   savedPresets: Record<string, SavedPreset>;
   deletedPresets: string[];
   presetDrafts: Record<string, PresetPatch>;
-  presetSelectionVersion: 1;
+  presetSelectionVersion: 2;
 }
+
+const TABLE_HORIZONTAL_AUTO = "cv-td-halign-default";
+const TABLE_VERTICAL_AUTO = "cv-td-valign-default";
 
 const DEFAULT_PRESET_VALUES: PresetValues = {
 
@@ -113,9 +115,8 @@ const DEFAULT_PRESET_VALUES: PresetValues = {
   overrideHeadingScale: 1,
   overrideLinkStyle: "cv-link-theme",
 
-  tableAlignStyle: false,
-  tableCellHalign: "cv-td-halign-default",
-  tableCellValign: "cv-td-valign-top",
+  tableCellHalign: TABLE_HORIZONTAL_AUTO,
+  tableCellValign: TABLE_VERTICAL_AUTO,
   tableHeaderStyle: false,
   overrideTableHeaderBg: { light: "#E6EFF5", dark: "#252B37" },
   overrideTableHeaderColor: { light: "#0F172A", dark: "#E2E8F0" },
@@ -142,7 +143,7 @@ const DEFAULT_SETTINGS: CustomVisualsSettings = {
   savedPresets: {},
   deletedPresets: [],
   presetDrafts: {},
-  presetSelectionVersion: 1,
+  presetSelectionVersion: 2,
 };
 
 const presetKeys = Object.keys(DEFAULT_PRESET_VALUES) as (keyof PresetValues)[];
@@ -154,6 +155,31 @@ const editedSuffix = "::edited";
 const isEditedPreset = (id: string) => id.endsWith(editedSuffix);
 const originalPreset = (id: string) => isEditedPreset(id) ? id.slice(0, -editedSuffix.length) : id;
 const editedPreset = (id: string) => `${id}${editedSuffix}`;
+
+type LegacyTableAlignment = Pick<PresetPatch, "tableCellHalign" | "tableCellValign"> & {
+  tableAlignStyle?: boolean;
+};
+
+function migrateTableAlignment<T extends LegacyTableAlignment>(
+  patch: T,
+  inherited?: LegacyTableAlignment
+): Omit<T, "tableAlignStyle"> {
+  const { tableAlignStyle, ...values } = patch;
+  const enabled = tableAlignStyle ?? inherited?.tableAlignStyle;
+  if (!enabled) {
+    if (inherited?.tableAlignStyle) {
+      values.tableCellHalign = TABLE_HORIZONTAL_AUTO;
+      values.tableCellValign = TABLE_VERTICAL_AUTO;
+    } else {
+      delete values.tableCellHalign;
+      delete values.tableCellValign;
+    }
+  } else if (tableAlignStyle === true) {
+    values.tableCellHalign ??= inherited?.tableCellHalign ?? TABLE_HORIZONTAL_AUTO;
+    values.tableCellValign ??= inherited?.tableCellValign ?? "cv-td-valign-top";
+  }
+  return values;
+}
 
 function getPresetPatch(values: PresetValues, baseline: PresetValues, mode: ColorMode): PresetPatch {
   return Object.fromEntries(presetKeys.flatMap((key) => {
@@ -523,16 +549,32 @@ export default class CustomVisualsPlugin extends Plugin {
   }
 
   async loadSettings() {
-    const { overrideFoldDuration, ...loaded } = (await this.loadData()) ?? {};
+    const { overrideFoldDuration, ...stored } = (await this.loadData()) ?? {};
+    const loaded = stored.presetSelectionVersion === 2 ? stored : migrateTableAlignment(stored);
     this.settings = {
       ...cloneDefaults(),
       ...loaded,
+      presetSelectionVersion: 2,
       foldDuration: loaded.foldDuration ?? overrideFoldDuration ?? DEFAULT_SETTINGS.foldDuration,
     };
+    if (stored.presetSelectionVersion !== 2) {
+      const presets: Record<string, SavedPreset & { values: LegacyTableAlignment }> = stored.savedPresets ?? {};
+      const drafts: Record<string, PresetPatch & LegacyTableAlignment> = stored.presetDrafts ?? {};
+      this.settings.savedPresets = Object.fromEntries(Object.entries(presets).map(([id, preset]) => [
+        id, { ...preset, values: migrateTableAlignment(preset.values) },
+      ]));
+      this.settings.presetDrafts = Object.fromEntries(Object.entries(drafts).map(([id, draft]) => [
+        id, migrateTableAlignment(draft, presets[id]?.values),
+      ]).filter(([, draft]) => Object.keys(draft).length > 0));
+    }
     for (const mode of ["light", "dark"] as const) {
       const key = paletteKey(mode);
       const id = this.settings[key];
-      if (!Object.prototype.hasOwnProperty.call(this.presetOptions(mode), id)) this.settings[key] = obsidianPreset(mode);
+      const options = this.presetOptions(mode);
+      if (!Object.prototype.hasOwnProperty.call(options, id)) {
+        const original = originalPreset(id);
+        this.settings[key] = Object.prototype.hasOwnProperty.call(options, original) ? original : obsidianPreset(mode);
+      }
       const imported = this.settings.savedPresets[`cv-custom-legacy-${mode}`];
       if (imported?.name === "Previous manual overrides") imported.name = "Imported Settings";
       if (loaded.presetDrafts) {
@@ -618,7 +660,7 @@ export default class CustomVisualsPlugin extends Plugin {
 
     body.classList.add("cv-use-overrides", s.overrideLinkStyle);
 
-    if (s.tableAlignStyle) {
+    if (s.tableCellHalign !== TABLE_HORIZONTAL_AUTO || s.tableCellValign !== TABLE_VERTICAL_AUTO) {
       body.classList.add("cv-table-align-style", s.tableCellHalign, s.tableCellValign);
     }
     if (s.tableHeaderStyle) {
@@ -664,7 +706,6 @@ const SIDEBAR_SETTING_ICONS: Record<string, string> = {
   "Heading Top Space": "heading",
   "Heading Scale": "a-large-small",
   "Link Underline": "underline",
-  "Custom Cell Alignment": "table-properties",
   "H-Align": "move-horizontal",
   "V-Align": "move-vertical",
   "Style Table Header": "layout-panel-top",
@@ -1355,7 +1396,6 @@ class CustomVisualsSidePanelView extends ItemView {
 
     // 4. Tables
     const tablesBody = createSection("tables", "Tables", "table", async () => {
-      s.tableAlignStyle = d.tableAlignStyle;
       s.tableCellHalign = d.tableCellHalign;
       s.tableCellValign = d.tableCellValign;
       s.tableHeaderStyle = d.tableHeaderStyle;
@@ -1376,16 +1416,12 @@ class CustomVisualsSidePanelView extends ItemView {
       await this.plugin.saveSettings(true);
     });
 
-    const cellAlignment = createControlGroup(tablesBody, "Cell Alignment", {
-      name: "Custom Cell Alignment",
-      enabled: s.tableAlignStyle,
-      set: (value) => (s.tableAlignStyle = value),
-    });
+    const cellAlignment = createControlGroup(tablesBody, "Cell Alignment");
     addSegmentedRow(
       cellAlignment,
       "H-Align",
       [
-        { value: "cv-td-halign-default", label: "Default (Markdown)", text: "Auto" },
+        { value: TABLE_HORIZONTAL_AUTO, label: "Default (Markdown)", text: "Auto" },
         { value: "cv-td-halign-left", label: "Left", icon: "align-left" },
         { value: "cv-td-halign-center", label: "Center", icon: "align-center" },
         { value: "cv-td-halign-right", label: "Right", icon: "align-right" },
@@ -1399,6 +1435,7 @@ class CustomVisualsSidePanelView extends ItemView {
       cellAlignment,
       "V-Align",
       [
+        { value: TABLE_VERTICAL_AUTO, label: "Default (Markdown)", text: "Auto" },
         { value: "cv-td-valign-top", label: "Top", icon: "arrow-up" },
         { value: "cv-td-valign-middle", label: "Middle", icon: "minus" },
         { value: "cv-td-valign-bottom", label: "Bottom", icon: "arrow-down" },
