@@ -17,6 +17,7 @@ interface CustomVisualsSettings {
   darkPalette: string;
   lightPalette: string;
   useOverrides: boolean;
+  foldDuration: number;
 
   // Colors
   overrideStrong: ThemedColor;
@@ -46,7 +47,6 @@ interface CustomVisualsSettings {
   overrideHeadingSpacing: number;
   overrideHeadingScale: number;
   overrideLinkStyle: string;
-  overrideFoldDuration: number;
 
   // Tables
   tableAlignStyle: boolean;
@@ -73,6 +73,7 @@ const DEFAULT_SETTINGS: CustomVisualsSettings = {
   darkPalette: "cv-dark-dracula",
   lightPalette: "cv-light-nordic",
   useOverrides: false,
+  foldDuration: 180,
 
   overrideStrong: { light: "#1E293B", dark: "#FFB86C" },
   overrideEm: { light: "#0F766E", dark: "#F2FA8C" },
@@ -99,7 +100,6 @@ const DEFAULT_SETTINGS: CustomVisualsSettings = {
   overrideHeadingSpacing: 2.5,
   overrideHeadingScale: 1,
   overrideLinkStyle: "cv-link-theme",
-  overrideFoldDuration: 180,
 
   tableAlignStyle: false,
   tableCellHalign: "cv-td-halign-default",
@@ -203,7 +203,7 @@ const OVERRIDE_VAR_KEYS = [
   "--override-sublist-spacing",
   "--override-heading-spacing",
   "--override-heading-scale",
-  "--override-fold-duration",
+  "--cv-fold-duration",
   "--override-table-header-bg",
   "--override-table-header-color",
   "--override-table-header-size",
@@ -304,8 +304,12 @@ export default class CustomVisualsPlugin extends Plugin {
   }
 
   async loadSettings() {
-    const loaded = await this.loadData();
-    this.settings = Object.assign(cloneDefaults(), loaded);
+    const { overrideFoldDuration, ...loaded } = (await this.loadData()) ?? {};
+    this.settings = {
+      ...cloneDefaults(),
+      ...loaded,
+      foldDuration: loaded.foldDuration ?? overrideFoldDuration ?? DEFAULT_SETTINGS.foldDuration,
+    };
   }
 
   async saveSettings(refreshPanel = true) {
@@ -341,6 +345,7 @@ export default class CustomVisualsPlugin extends Plugin {
     const pick = (c: ThemedColor) => (isDark ? c.dark : c.light);
 
     body.classList.add(s.darkPalette, s.lightPalette);
+    body.style.setProperty("--cv-fold-duration", `${s.foldDuration}ms`);
 
     if (!s.useOverrides) return;
 
@@ -382,7 +387,6 @@ export default class CustomVisualsPlugin extends Plugin {
       "--override-sublist-spacing": `${s.overrideSublistSpacing}em`,
       "--override-heading-spacing": `${s.overrideHeadingSpacing}rem`,
       "--override-heading-scale": `${s.overrideHeadingScale}`,
-      "--override-fold-duration": `${s.overrideFoldDuration}ms`,
       "--override-table-header-bg": pick(s.overrideTableHeaderBg),
       "--override-table-header-color": pick(s.overrideTableHeaderColor),
       "--override-table-header-size": `${s.overrideTableHeaderSize}em`,
@@ -423,7 +427,6 @@ const SIDEBAR_SETTING_ICONS: Record<string, string> = {
   "Sublist Spacing": "list-tree",
   "Heading Top Space": "heading",
   "Heading Scale": "a-large-small",
-  "Fold Animation": "timer",
   "Link Underline": "underline",
   "Custom Cell Alignment": "table-properties",
   "H-Align": "move-horizontal",
@@ -500,6 +503,7 @@ class CustomVisualsSidePanelView extends ItemView {
     };
 
     const s = this.plugin.settings;
+    container.style.setProperty("--cv-fold-duration", `${s.foldDuration}ms`);
     const d = DEFAULT_SETTINGS;
     const isDark = document.body.classList.contains("theme-dark");
     const modeKey = isDark ? "dark" : "light";
@@ -533,7 +537,7 @@ class CustomVisualsSidePanelView extends ItemView {
 
     const renderResetPrompt = (parent: HTMLElement, close: () => void) => {
       parent.createSpan({ cls: "cv-panel-reset-title", text: "Reset all settings?" });
-      parent.createEl("p", { text: "Both palettes and all manual overrides will return to their defaults." });
+      parent.createEl("p", { text: "Palettes, manual overrides, and fold animation will return to their defaults." });
       const actions = parent.createDiv({ cls: "cv-panel-reset-actions" });
       const cancel = actions.createEl("button", { text: "Cancel", attr: { type: "button" } });
       cancel.setAttribute("autofocus", "");
@@ -910,7 +914,6 @@ class CustomVisualsSidePanelView extends ItemView {
       s.overrideSublistSpacing = d.overrideSublistSpacing;
       s.overrideHeadingSpacing = d.overrideHeadingSpacing;
       s.overrideHeadingScale = d.overrideHeadingScale;
-      s.overrideFoldDuration = d.overrideFoldDuration;
       s.overrideTextAlign = d.overrideTextAlign;
       s.overrideLinkStyle = d.overrideLinkStyle;
       await this.plugin.saveSettings(true);
@@ -943,7 +946,6 @@ class CustomVisualsSidePanelView extends ItemView {
     addSliderRow(headings, "Heading Top Space", 0.5, 4, 0.25, "rem", () => s.overrideHeadingSpacing, (v) => (s.overrideHeadingSpacing = v), d.overrideHeadingSpacing);
     addSliderRow(headings, "Heading Scale", 0.8, 1.4, 0.05, "x", () => s.overrideHeadingScale, (v) => (s.overrideHeadingScale = v), d.overrideHeadingScale);
     const display = createControlGroup(layoutBody, "Display");
-    addSliderRow(display, "Fold Animation", 0, 400, 20, "ms", () => s.overrideFoldDuration, (v) => (s.overrideFoldDuration = v), d.overrideFoldDuration);
     addSelectRow(
       display,
       "Link Underline",
@@ -1182,6 +1184,16 @@ class CustomVisualsSettingTab extends PluginSettingTab {
         });
       });
 
+    new Setting(containerEl)
+      .setName("Fold Animation")
+      .setDesc("Duration in milliseconds for sidebar sections and note folding effects. Set to 0 to turn animation off.")
+      .addSlider((slider) => {
+        slider.setLimits(0, 400, 20).setValue(s.foldDuration).setDynamicTooltip().onChange(async (value) => {
+          s.foldDuration = value;
+          await this.plugin.saveSettings();
+        });
+      });
+
     // 1. Theme Presets
     new Setting(containerEl).setName("Theme Presets").setHeading();
     addDropdown("Dark Mode Theme", DARK_PALETTES, () => s.darkPalette, (v) => (s.darkPalette = v));
@@ -1248,7 +1260,6 @@ class CustomVisualsSettingTab extends PluginSettingTab {
       () => s.overrideLinkStyle,
       (v) => (s.overrideLinkStyle = v)
     );
-    addSlider("Fold Uncover Animation (ms, 0 = Off)", 0, 400, 20, () => s.overrideFoldDuration, (v) => (s.overrideFoldDuration = v));
 
     // Tables
     new Setting(containerEl).setName("Tables").setHeading();

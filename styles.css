@@ -34,7 +34,6 @@ body.theme-dark.cv-dark-dracula,
     --theme-heading-scale: 1;
     --theme-link-decoration: none;
     --theme-link-decoration-hover: underline;
-    --theme-fold-duration: 180ms;
     --theme-table-header-bg: #282A36;
     --theme-table-header-color: #99C7D1;
     --theme-table-firstcol-bg: #21232E;
@@ -67,7 +66,6 @@ body.theme-dark.cv-dark-noir,
     --theme-heading-scale: 1.05;
     --theme-link-decoration: none;
     --theme-link-decoration-hover: underline;
-    --theme-fold-duration: 180ms;
     --theme-table-header-bg: #1E242B;
     --theme-table-header-color: #F3F4F6;
     --theme-table-firstcol-bg: #181D23;
@@ -100,7 +98,6 @@ body.theme-dark.cv-dark-nordic,
     --theme-heading-scale: 1;
     --theme-link-decoration: none;
     --theme-link-decoration-hover: underline;
-    --theme-fold-duration: 180ms;
     --theme-table-header-bg: #1A2632;
     --theme-table-header-color: #E2E8F0;
     --theme-table-firstcol-bg: #15202B;
@@ -133,7 +130,6 @@ body.theme-dark.cv-dark-cyber,
     --theme-heading-scale: 1.05;
     --theme-link-decoration: none;
     --theme-link-decoration-hover: underline;
-    --theme-fold-duration: 180ms;
     --theme-table-header-bg: #1A162B;
     --theme-table-header-color: #8B5CF6;
     --theme-table-firstcol-bg: #151224;
@@ -170,7 +166,6 @@ body.theme-light.cv-light-dracula,
     --theme-heading-scale: 1;
     --theme-link-decoration: none;
     --theme-link-decoration-hover: underline;
-    --theme-fold-duration: 180ms;
     --theme-table-header-bg: #EDF2F7;
     --theme-table-header-color: #1C5A6A;
     --theme-table-firstcol-bg: #F7FAFC;
@@ -203,7 +198,6 @@ body.theme-light.cv-light-editorial,
     --theme-heading-scale: 1.05;
     --theme-link-decoration: underline;
     --theme-link-decoration-hover: underline;
-    --theme-fold-duration: 180ms;
     --theme-table-header-bg: #F3F0E8;
     --theme-table-header-color: #1E3A8A;
     --theme-table-firstcol-bg: #F9F7F2;
@@ -236,7 +230,6 @@ body.theme-light.cv-light-nordic,
     --theme-heading-scale: 1;
     --theme-link-decoration: none;
     --theme-link-decoration-hover: underline;
-    --theme-fold-duration: 180ms;
     --theme-table-header-bg: #E6EFF5;
     --theme-table-header-color: #0F172A;
     --theme-table-firstcol-bg: #F1F5F9;
@@ -269,7 +262,6 @@ body.theme-light.cv-light-warm,
     --theme-heading-scale: 1;
     --theme-link-decoration: none;
     --theme-link-decoration-hover: underline;
-    --theme-fold-duration: 180ms;
     --theme-table-header-bg: #F5EFE6;
     --theme-table-header-color: #78350F;
     --theme-table-firstcol-bg: #FAF6F0;
@@ -304,7 +296,6 @@ body:not(.cv-use-overrides) {
     --active-heading-scale: var(--theme-heading-scale);
     --active-link-decoration: var(--theme-link-decoration);
     --active-link-decoration-hover: var(--theme-link-decoration-hover);
-    --active-fold-duration: var(--theme-fold-duration);
     --active-table-header-bg: var(--theme-table-header-bg);
     --active-table-header-color: var(--theme-table-header-color);
     --active-table-firstcol-bg: var(--theme-table-firstcol-bg);
@@ -336,7 +327,6 @@ body.cv-use-overrides {
     --active-heading-scale: var(--override-heading-scale, var(--theme-heading-scale));
     --active-link-decoration: var(--theme-link-decoration);
     --active-link-decoration-hover: var(--theme-link-decoration-hover);
-    --active-fold-duration: var(--override-fold-duration, var(--theme-fold-duration));
     --active-table-header-bg: var(--override-table-header-bg, var(--theme-table-header-bg));
     --active-table-header-color: var(--override-table-header-color, var(--theme-table-header-color));
     --active-table-firstcol-bg: var(--override-table-firstcol-bg, var(--theme-table-firstcol-bg));
@@ -512,13 +502,13 @@ body.theme-light.cv-use-overrides .markdown-source-view.mod-cm6 .cm-line:not(.Hy
 
 @media (prefers-reduced-motion: no-preference) {
     :is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides) .collapse-indicator svg.svg-icon {
-        transition: transform var(--active-fold-duration, 0ms) cubic-bezier(0.22, 1, 0.36, 1);
+        transition: transform var(--cv-fold-duration, 0ms) cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     :is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides) .markdown-preview-sizer > div[class*="el-"],
     :is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides) .markdown-rendered li > :is(ul, ol),
     :is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides) .markdown-source-view.mod-cm6 .cm-content > :not(.cm-active) {
-        animation: cv-unfold-reveal var(--active-fold-duration, 0ms) cubic-bezier(0.22, 1, 0.36, 1) backwards;
+        animation: cv-unfold-reveal var(--cv-fold-duration, 0ms) cubic-bezier(0.22, 1, 0.36, 1) backwards;
     }
 }
 
@@ -1051,7 +1041,23 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
 
 @media (prefers-reduced-motion: no-preference) {
     .cv-panel-section-chevron {
-        transition: transform 120ms ease;
+        transition: transform var(--cv-fold-duration, 0ms) ease;
+    }
+
+    @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+        .cv-panel-disclosure::details-content {
+            interpolate-size: allow-keywords;
+            overflow: clip;
+            contain: layout;
+            transition: block-size, content-visibility;
+            transition-duration: var(--cv-fold-duration, 0ms);
+            transition-timing-function: ease-in-out;
+            transition-behavior: allow-discrete;
+        }
+
+        .cv-panel-disclosure:not([open])::details-content {
+            block-size: 0;
+        }
     }
 }
 
