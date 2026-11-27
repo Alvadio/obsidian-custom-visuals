@@ -704,11 +704,16 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     box-sizing: border-box;
     min-block-size: 0;
     overflow: auto;
-    padding: 12px var(--cv-panel-inset) 24px;
+    scroll-padding-block-start: 64px;
     display: flex;
     flex-direction: column;
     gap: 12px;
     font-size: var(--font-ui-small);
+}
+
+.cv-panel,
+.workspace-leaf-content .view-content.cv-panel {
+    padding: 0 var(--cv-panel-inset) max(24px, var(--safe-area-inset-bottom, 0px));
 }
 
 .cv-panel > * {
@@ -716,12 +721,24 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
 }
 
 .cv-panel-header {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding-bottom: 12px;
-    border-bottom: 1px solid var(--background-modifier-border);
+    margin-inline: calc(-1 * var(--cv-panel-inset));
+    padding: 12px var(--cv-panel-inset) 13px;
+    background: var(--background-secondary, var(--background-primary));
+}
+
+.cv-panel-header::after {
+    position: absolute;
+    inset-inline: var(--cv-panel-inset);
+    inset-block-end: 0;
+    border-block-end: 1px solid var(--background-modifier-border);
+    content: "";
 }
 
 .cv-panel-title-wrap {
