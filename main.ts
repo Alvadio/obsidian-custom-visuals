@@ -399,6 +399,48 @@ export default class CustomVisualsPlugin extends Plugin {
   }
 }
 
+const SIDEBAR_SETTING_ICONS: Record<string, string> = {
+  "Dark preset": "palette",
+  "Light preset": "palette",
+  "Manual Overrides": "sliders-horizontal",
+  Bold: "bold",
+  Italic: "italic",
+  Code: "code",
+  "Code Background": "paint-bucket",
+  Links: "link",
+  Headers: "heading",
+  "UI Font": "monitor",
+  "Text Font": "book-open",
+  "Mono Font": "code",
+  "Code Size": "square-code",
+  "Body Font Size": "a-large-small",
+  Alignment: "align-left",
+  "Paragraph Space": "align-justify",
+  "First-Line Indent": "indent-increase",
+  "Line Pad Top": "arrow-down-to-line",
+  "Line Pad Bottom": "arrow-up-to-line",
+  "List Spacing": "list",
+  "Sublist Spacing": "list-tree",
+  "Heading Top Space": "heading",
+  "Heading Scale": "a-large-small",
+  "Fold Animation": "timer",
+  "Link Underline": "underline",
+  "Custom Cell Alignment": "table-properties",
+  "H-Align": "move-horizontal",
+  "V-Align": "move-vertical",
+  "Style Table Header": "layout-panel-top",
+  "Header Background": "paint-bucket",
+  "Header Text": "type",
+  "Header Size": "a-large-small",
+  Uppercase: "case-upper",
+  "Style First Column": "columns-2",
+  "First Column Background": "paint-bucket",
+  "First Column Text": "type",
+  Weight: "bold",
+  "Zebra Striped Rows": "rows-3",
+  "Row Hover Highlight": "mouse-pointer-2",
+};
+
 class CustomVisualsSidePanelView extends ItemView {
   private static nextPanelId = 0;
   private readonly panelId = `cv-panel-${CustomVisualsSidePanelView.nextPanelId++}`;
@@ -541,6 +583,13 @@ class CustomVisualsSidePanelView extends ItemView {
       return group.createDiv({ cls: "cv-panel-control-surface" });
     };
 
+    const appendSettingIcon = (parent: HTMLElement, label: string) => {
+      const icon = SIDEBAR_SETTING_ICONS[label];
+      if (icon) {
+        setIcon(parent.createSpan({ cls: "cv-panel-label-icon", attr: { "aria-hidden": "true" } }), icon);
+      }
+    };
+
     const addSelectRow = (
       parent: HTMLElement,
       label: string,
@@ -552,6 +601,7 @@ class CustomVisualsSidePanelView extends ItemView {
       const row = parent.createDiv({ cls: "cv-panel-row" });
       const lblWrap = row.createDiv({ cls: "cv-panel-label-wrap" });
       const dot = lblWrap.createSpan({ cls: "cv-panel-override-dot" });
+      appendSettingIcon(lblWrap, label);
       lblWrap.createSpan({ cls: "cv-panel-label", text: label });
 
       const updateDot = () => dot.toggleClass("is-modified", get() !== defVal);
@@ -581,6 +631,7 @@ class CustomVisualsSidePanelView extends ItemView {
       const row = parent.createDiv({ cls: "cv-panel-row" });
       const lblWrap = row.createDiv({ cls: "cv-panel-label-wrap" });
       const dot = lblWrap.createSpan({ cls: "cv-panel-override-dot" });
+      appendSettingIcon(lblWrap, label);
       lblWrap.createSpan({ cls: "cv-panel-label", text: label });
 
       const group = row.createDiv({ cls: "cv-panel-seg-group", attr: { role: "group", "aria-label": label } });
@@ -623,7 +674,9 @@ class CustomVisualsSidePanelView extends ItemView {
       rerenderOnToggle = false
     ) => {
       const row = parent.createDiv({ cls: "cv-panel-row" });
-      row.createSpan({ cls: "cv-panel-label", text: label });
+      const caption = row.createDiv({ cls: "cv-panel-label-wrap" });
+      appendSettingIcon(caption, label);
+      caption.createSpan({ cls: "cv-panel-label", text: label });
 
       const host = row.createDiv({ cls: "cv-panel-switch-host" });
       mountControl(host, createElement(Switch, {
@@ -659,7 +712,9 @@ class CustomVisualsSidePanelView extends ItemView {
     ) => {
       const block = parent.createDiv({ cls: "cv-panel-slider-block" });
       mountControl(block, createElement(SliderField, {
-        label, min, max, step, unit, icon,
+        label, min, max, step, unit,
+        icon,
+        iconName: SIDEBAR_SETTING_ICONS[label],
         initialValue: get(),
         defaultValue: def,
         onChange: (value: number) => {
@@ -676,8 +731,7 @@ class CustomVisualsSidePanelView extends ItemView {
       parent: HTMLElement,
       label: string,
       get: () => ThemedColor,
-      def: ThemedColor,
-      icon?: string
+      def: ThemedColor
     ) => {
       const item = parent.createDiv({ cls: "cv-panel-color-item" });
       const left = item.createEl("label", { cls: "cv-panel-color-label" });
@@ -688,9 +742,7 @@ class CustomVisualsSidePanelView extends ItemView {
       });
       const dot = left.createSpan({ cls: "cv-panel-override-dot" });
       const name = left.createSpan({ cls: "cv-panel-color-name" });
-      if (icon) {
-        setIcon(name.createSpan({ cls: "cv-panel-label-icon", attr: { "aria-hidden": "true" } }), icon);
-      }
+      appendSettingIcon(name, label);
       name.createSpan({ cls: "cv-panel-color-text", text: label });
 
       const resetBtn = item.createEl("button", {
@@ -769,7 +821,9 @@ class CustomVisualsSidePanelView extends ItemView {
     const presets = container.createDiv({ cls: "cv-panel-presets" });
     const selection = presets.createDiv({ cls: "cv-panel-row" });
     const presetLabel = isDark ? "Dark preset" : "Light preset";
-    selection.createSpan({ cls: "cv-panel-label", text: presetLabel });
+    const presetCaption = selection.createDiv({ cls: "cv-panel-label-wrap" });
+    appendSettingIcon(presetCaption, presetLabel);
+    presetCaption.createSpan({ cls: "cv-panel-label", text: presetLabel });
     const paletteKey = isDark ? "darkPalette" : "lightPalette";
     const paletteOptions = isDark ? DARK_PALETTES : LIGHT_PALETTES;
     const presetHost = selection.createDiv({ cls: "cv-panel-select-host" });
@@ -822,11 +876,11 @@ class CustomVisualsSidePanelView extends ItemView {
       await this.plugin.saveSettings(true);
     });
     const colorGrid = colorsBody.createDiv({ cls: "cv-panel-control-surface cv-panel-color-grid" });
-    addColorItem(colorGrid, "Bold", () => s.overrideStrong, d.overrideStrong, "bold");
-    addColorItem(colorGrid, "Italic", () => s.overrideEm, d.overrideEm, "italic");
+    addColorItem(colorGrid, "Bold", () => s.overrideStrong, d.overrideStrong);
+    addColorItem(colorGrid, "Italic", () => s.overrideEm, d.overrideEm);
     addColorItem(colorGrid, "Code", () => s.overrideCode, d.overrideCode);
     addColorItem(colorGrid, "Code Background", () => s.overrideCodeBg, d.overrideCodeBg);
-    addColorItem(colorGrid, "Links", () => s.overrideLink, d.overrideLink, "link");
+    addColorItem(colorGrid, "Links", () => s.overrideLink, d.overrideLink);
     addColorItem(colorGrid, "Headers", () => s.overrideHeader, d.overrideHeader);
 
     // 2. Typography

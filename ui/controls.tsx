@@ -1,3 +1,4 @@
+import { setIcon } from "obsidian";
 import { Button } from "@base-ui/react/button";
 import { Select as SelectPrimitive } from "@base-ui/react/select";
 import { Slider as SliderPrimitive } from "@base-ui/react/slider";
@@ -65,6 +66,7 @@ export function ResetButton({ className, children = "↺", ...props }: Component
 export function SliderField({
   label,
   icon,
+  iconName,
   min,
   max,
   step,
@@ -76,6 +78,7 @@ export function SliderField({
 }: {
   label: string;
   icon?: ReactNode;
+  iconName?: string;
   min: number;
   max: number;
   step: number;
@@ -98,7 +101,17 @@ export function SliderField({
     <>
       <div className="cv-panel-slider-head">
         <span className="cv-panel-label-wrap">
-          {icon && <span className="cv-panel-label-icon" aria-hidden="true">{icon}</span>}
+          {(icon || iconName) && (
+            <span
+              className="cv-panel-label-icon"
+              aria-hidden="true"
+              ref={(element) => {
+                if (element && !icon && iconName) setIcon(element, iconName);
+              }}
+            >
+              {icon}
+            </span>
+          )}
           <span className="cv-panel-label">{label}</span>
         </span>
         <div className="cv-panel-slider-val">
