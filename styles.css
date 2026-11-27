@@ -798,6 +798,8 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
 
 .cv-panel-preset-preview {
     /* Prevent the active note palette from leaking into the default card. */
+    --theme-strong: initial;
+    --theme-em: initial;
     --theme-header: initial;
     --theme-link: initial;
     --theme-code: initial;
@@ -819,11 +821,18 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
 }
 
 .cv-panel-preview-line {
-    display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: 2px 8px;
+    margin: 0;
     font-size: var(--font-ui-smaller);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.cv-panel-preview-line > strong {
+    color: var(--theme-strong, var(--bold-color, inherit));
+}
+
+.cv-panel-preview-line > em {
+    color: var(--theme-em, var(--italic-color, inherit));
 }
 
 .cv-panel-preview-link {

@@ -836,9 +836,15 @@ class CustomVisualsSidePanelView extends ItemView {
       attr: { "aria-hidden": "true" },
     });
     preview.createSpan({ cls: "cv-panel-preview-heading", text: "Field notes" });
-    const sample = preview.createDiv({ cls: "cv-panel-preview-line" });
-    sample.createSpan({ cls: "cv-panel-preview-link", text: "A link" });
-    sample.createEl("code", { text: "code" });
+    const sample = preview.createEl("p", { cls: "cv-panel-preview-line" });
+    sample.createEl("strong", { text: "Take the long way." });
+    sample.append(" Bring a ");
+    sample.createSpan({ cls: "cv-panel-preview-link", text: "map" });
+    sample.append(", ");
+    sample.createEl("em", { text: "leave no trace" });
+    sample.append(", and log it in ");
+    sample.createEl("code", { text: "trail.md" });
+    sample.append(".");
 
     mountControl(presetHost, createElement(Select, {
       label: presetLabel,
