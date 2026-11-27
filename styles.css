@@ -739,8 +739,23 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
 }
 
 .cv-panel-title {
-    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 650;
     font-size: var(--font-ui-medium);
+    letter-spacing: -0.015em;
+    color: var(--text-normal);
+}
+
+.cv-panel-title::before {
+    content: "";
+    width: 3px;
+    height: 14px;
+    border-radius: 999px;
+    background: var(--interactive-accent);
+    opacity: 0.85;
+    flex-shrink: 0;
 }
 
 .cv-panel .cv-panel-icon-btn {

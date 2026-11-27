@@ -394,8 +394,12 @@ export default class CustomVisualsPlugin extends Plugin {
   }
 
   setColorScheme(mode: ColorMode) {
-    const cmdId = mode === "dark" ? "theme:use-dark" : "theme:use-light";
-    (this.app as any).commands?.executeCommandById?.(cmdId);
+    const appAny = this.app as any;
+    if (typeof appAny.changeTheme === "function") {
+      appAny.changeTheme(mode === "dark" ? "obsidian" : "moonstone");
+    } else if (mode !== colorMode()) {
+      appAny.commands?.executeCommandById?.("theme:toggle-light-dark");
+    }
   }
 
   toggleColorScheme() {
@@ -617,14 +621,34 @@ export default class CustomVisualsPlugin extends Plugin {
     }
     for (const mode of ["light", "dark"] as const) {
       const key = paletteKey(mode);
+      const legacyId = `cv-custom-legacy-${mode}`;
+      const imported = this.settings.savedPresets[legacyId];
+      if (imported) {
+        delete this.settings.savedPresets[legacyId];
+        const builtIns = mode === "dark" ? DARK_PALETTES : LIGHT_PALETTES;
+        const baseValid =
+          (Object.prototype.hasOwnProperty.call(builtIns, imported.base) &&
+            !this.settings.deletedPresets.includes(imported.base)) ||
+          Object.prototype.hasOwnProperty.call(this.settings.savedPresets, imported.base);
+        const baseId = baseValid ? imported.base : obsidianPreset(mode);
+        const combined = { ...imported.values, ...this.settings.presetDrafts[legacyId] };
+        delete this.settings.presetDrafts[legacyId];
+        delete this.settings.presetEditors[legacyId];
+        if (Object.keys(combined).length > 0 && !this.settings.presetDrafts[baseId]) {
+          this.settings.presetDrafts[baseId] = combined;
+        }
+        if (originalPreset(this.settings[key]) === legacyId) {
+          this.settings[key] = Object.keys(this.settings.presetDrafts[baseId] ?? {}).length
+            ? editedPreset(baseId)
+            : baseId;
+        }
+      }
       const id = this.settings[key];
       const options = this.presetOptions(mode);
       if (!Object.prototype.hasOwnProperty.call(options, id)) {
         const original = originalPreset(id);
         this.settings[key] = Object.prototype.hasOwnProperty.call(options, original) ? original : obsidianPreset(mode);
       }
-      const imported = this.settings.savedPresets[`cv-custom-legacy-${mode}`];
-      if (imported?.name === "Previous manual overrides") imported.name = "Imported Settings";
       if (loaded.presetDrafts) {
         if (!loaded.presetSelectionVersion && Object.keys(this.settings.presetDrafts[id] ?? {}).length) {
           this.settings[key] = editedPreset(id);
@@ -643,9 +667,7 @@ export default class CustomVisualsPlugin extends Plugin {
         // Older versions kept edits on disk while their override switch was off.
         const edited = getPresetPatch({ ...DEFAULT_PRESET_VALUES, ...legacy }, DEFAULT_PRESET_VALUES, mode);
         if (Object.keys(edited).length && Object.keys(patch).length) {
-          this.settings.savedPresets[`cv-custom-legacy-${mode}`] = {
-            name: "Imported Settings", mode, base: this.settings[key], values: patch,
-          };
+          this.settings.presetDrafts[this.settings[key]] = patch;
         }
       }
     }
