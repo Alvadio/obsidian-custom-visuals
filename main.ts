@@ -486,6 +486,8 @@ export default class CustomVisualsPlugin extends Plugin {
       const key = paletteKey(mode);
       const id = this.settings[key];
       if (!Object.prototype.hasOwnProperty.call(this.presetOptions(mode), id)) this.settings[key] = obsidianPreset(mode);
+      const imported = this.settings.savedPresets[`cv-custom-legacy-${mode}`];
+      if (imported?.name === "Previous manual overrides") imported.name = "Imported Settings";
       if (loaded.presetDrafts) continue;
       const legacy = Object.fromEntries(Object.entries(loaded).filter(([, value]) => value !== "initial"));
       const base = this.factoryValues(this.settings[key], mode);
@@ -497,7 +499,7 @@ export default class CustomVisualsPlugin extends Plugin {
         const edited = getPresetPatch({ ...DEFAULT_PRESET_VALUES, ...legacy }, DEFAULT_PRESET_VALUES, mode);
         if (Object.keys(edited).length && Object.keys(patch).length) {
           this.settings.savedPresets[`cv-custom-legacy-${mode}`] = {
-            name: "Previous manual overrides", mode, base: this.settings[key], values: patch,
+            name: "Imported Settings", mode, base: this.settings[key], values: patch,
           };
         }
       }
@@ -663,10 +665,17 @@ class CustomVisualsSidePanelView extends ItemView {
 
   syncPresetPreview() {
     const preview = this.contentEl.querySelector<HTMLElement>(".cv-panel-preset-preview");
-    const status = this.contentEl.querySelector<HTMLElement>(".cv-panel-preset-status");
+    const header = this.contentEl.querySelector<HTMLElement>(".cv-panel-preset-picker");
     if (preview) this.plugin.updatePresetPreview(preview);
+    if (!header) return;
+
+    const modified = Object.keys(this.plugin.currentDraft()).length > 0;
+    header.toggleAttribute("data-modified", modified);
+    const status = header.querySelector<HTMLElement>(".cv-panel-preset-status");
+    const save = header.querySelector<HTMLButtonElement>(".cv-panel-preset-save");
+    if (save) save.hidden = !modified;
     if (status) {
-      const text = Object.keys(this.plugin.currentDraft()).length ? "● Modified" : "";
+      const text = modified ? "Preset modified" : "";
       if (status.textContent !== text) status.setText(text);
     }
   }
@@ -1022,9 +1031,7 @@ class CustomVisualsSidePanelView extends ItemView {
     const presets = container.createDiv({ cls: "cv-panel-presets" });
     const selection = presets.createDiv({ cls: "cv-panel-row cv-panel-preset-picker" });
     const presetLabel = "Preset";
-    const presetCaption = selection.createDiv({ cls: "cv-panel-label-wrap" });
-    appendSettingIcon(presetCaption, presetLabel);
-    presetCaption.createSpan({ cls: "cv-panel-label", text: presetLabel });
+    appendSettingIcon(selection, presetLabel);
     const selectedPreset = s[paletteKey(modeKey)];
     const paletteOptions = this.plugin.presetOptions(modeKey);
     const presetHost = selection.createDiv({ cls: "cv-panel-select-host" });
@@ -1048,16 +1055,21 @@ class CustomVisualsSidePanelView extends ItemView {
       label: presetLabel,
       options: paletteOptions,
       initialValue: selectedPreset,
+      mutedValue: obsidianPreset(modeKey),
+      showModifiedIndicator: true,
       onChange: (value: string) => void this.plugin.selectPreset(modeKey, value),
     }));
 
-    const presetActions = presets.createDiv({ cls: "cv-panel-preset-actions" });
-    presetActions.createSpan({ cls: "cv-panel-preset-status", attr: { role: "status" } });
-    const savePreset = presetActions.createEl("button", { text: "Save as preset", attr: { type: "button" } });
+    selection.createSpan({ cls: "cv-panel-preset-status", attr: { role: "status" } });
+    const savePreset = selection.createEl("button", {
+      cls: "cv-panel-mini-reset cv-panel-preset-save",
+      attr: { type: "button", "aria-label": "Save as preset", title: "Save as preset", hidden: "" },
+    });
+    setIcon(savePreset, "save");
     savePreset.addEventListener("click", () => new PresetNameModal(this.plugin).open());
     if (selectedPreset !== obsidianPreset(modeKey)) {
       const name = paletteOptions[selectedPreset];
-      const remove = presetActions.createEl("button", {
+      const remove = selection.createEl("button", {
         cls: "cv-panel-mini-reset",
         attr: { type: "button", title: `Delete ${name}`, "aria-label": `Delete ${name}` },
       });

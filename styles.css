@@ -771,20 +771,40 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     background: var(--cv-control-surface);
 }
 
-.cv-panel-preset-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 4px 8px;
-    padding: 4px 8px;
-    border-block-start: 1px solid var(--background-modifier-border);
+.cv-panel-preset-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
-.cv-panel-preset-status {
-    margin-inline-end: auto;
-    color: var(--text-accent);
-    font-size: var(--font-ui-smaller);
+.cv-panel-preset-dot {
+    display: none;
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--interactive-accent);
+}
+
+.cv-panel-preset-picker[data-modified] .cv-panel-preset-dot {
+    display: inline-block;
+}
+
+.cv-panel .cv-panel-preset-picker button[hidden] {
+    display: none;
+}
+
+.cv-panel-preset-picker > button {
+    display: grid;
+    place-items: center;
+}
+
+.cv-panel-preset-picker > button svg {
+    width: 14px;
+    height: 14px;
 }
 
 .cv-preset-name-form,
@@ -794,11 +814,23 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
 }
 
 .cv-panel-preset-picker {
+    gap: 4px;
     padding: 4px 8px 4px var(--cv-panel-inset);
     border-block-end: 1px solid var(--background-modifier-border);
 }
 
+.cv-panel-preset-picker .cv-panel-select-host {
+    flex: 1 1 0;
+}
+
+.cv-panel .cv-panel-preset-picker .cv-ui-select-value {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
 .cv-panel .cv-panel-preset-picker button.cv-ui-select {
+    height: auto;
+    padding-inline: 4px;
     border-color: transparent;
     background: transparent;
 }
@@ -928,6 +960,18 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
 .cv-panel button.cv-ui-select:hover,
 .cv-panel button.cv-ui-select[data-popup-open] {
     border-color: var(--background-modifier-border-hover, var(--text-muted));
+}
+
+.cv-ui-select-caption {
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+    gap: 6px;
+}
+
+.cv-ui-select-value[data-muted],
+.cv-ui-select-item[data-muted] {
+    color: var(--text-muted);
 }
 
 .cv-ui-select-value {
