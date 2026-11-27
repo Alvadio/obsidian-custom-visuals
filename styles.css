@@ -1229,6 +1229,37 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     font-weight: 600;
 }
 
+.cv-panel-toggle-group > legend {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding-block: 4px;
+}
+
+.cv-panel-toggle-group:not([data-expanded]) > legend {
+    margin-block-end: 0;
+    border-block-end: 1px solid var(--background-modifier-border);
+    border-radius: var(--radius-s);
+}
+
+.cv-panel-toggle-content {
+    block-size: 0;
+    overflow: clip;
+}
+
+.cv-panel-toggle-group[data-expanded] > .cv-panel-toggle-content {
+    block-size: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    @supports (interpolate-size: allow-keywords) {
+        .cv-panel-toggle-content {
+            interpolate-size: allow-keywords;
+            transition: block-size var(--cv-fold-duration, 0ms) ease-in-out;
+        }
+    }
+}
+
 .cv-panel-control-surface {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -1430,16 +1461,6 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
 .cv-ui-slider-thumb:focus-within {
     outline: 2px solid var(--interactive-accent);
     outline-offset: 2px;
-}
-
-.cv-panel-subbox {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 8px 10px;
-    border: 1px solid var(--background-modifier-border);
-    border-radius: var(--cv-control-radius);
-    background: var(--cv-control-surface);
 }
 
 .cv-panel .cv-panel-mode-btn {

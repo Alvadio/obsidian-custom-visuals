@@ -838,10 +838,41 @@ class CustomVisualsSidePanelView extends ItemView {
     }
 
     // Helper builders
-    const createControlGroup = (parent: HTMLElement, label: string) => {
+    const createControlGroup = (
+      parent: HTMLElement,
+      label: string,
+      toggle?: { name: string; enabled: boolean; set: (enabled: boolean) => void }
+    ) => {
       const group = parent.createEl("fieldset", { cls: "cv-panel-control-group" });
-      group.createEl("legend", { text: label });
-      return group.createDiv({ cls: "cv-panel-control-surface" });
+      const legend = group.createEl("legend");
+      if (!toggle) {
+        legend.setText(label);
+        return group.createDiv({ cls: "cv-panel-control-surface" });
+      }
+
+      group.addClass("cv-panel-toggle-group");
+      const id = `${this.panelId}-${label.toLowerCase().replace(/\s+/g, "-")}`;
+      appendSettingIcon(legend, toggle.name);
+      legend.createSpan({ text: label, attr: { id: `${id}-label` } });
+      group.setAttribute("aria-labelledby", `${id}-label`);
+      const switchHost = legend.createSpan({ cls: "cv-panel-switch-host" });
+      const content = group.createDiv({ cls: "cv-panel-toggle-content", attr: { id } });
+      const sync = (enabled: boolean) => {
+        group.toggleAttribute("data-expanded", enabled);
+        content.toggleAttribute("inert", !enabled);
+      };
+      sync(toggle.enabled);
+      mountControl(switchHost, createElement(Switch, {
+        label: toggle.name,
+        "aria-controls": id,
+        defaultChecked: toggle.enabled,
+        onCheckedChange: (enabled: boolean) => {
+          toggle.set(enabled);
+          sync(enabled);
+          void this.plugin.saveSettings(false);
+        },
+      }));
+      return content.createDiv({ cls: "cv-panel-control-surface" });
     };
 
     const appendSettingIcon = (parent: HTMLElement, label: string) => {
@@ -1306,117 +1337,121 @@ class CustomVisualsSidePanelView extends ItemView {
       await this.plugin.saveSettings(true);
     });
 
-    addToggleRow(tablesBody, "Custom Cell Alignment", () => s.tableAlignStyle, (v) => (s.tableAlignStyle = v), true);
-    if (s.tableAlignStyle) {
-      const sub = tablesBody.createDiv({ cls: "cv-panel-subbox" });
-      addSegmentedRow(
-        sub,
-        "H-Align",
-        [
-          { value: "cv-td-halign-default", label: "Default (Markdown)", text: "Auto" },
-          { value: "cv-td-halign-left", label: "Left", icon: "align-left" },
-          { value: "cv-td-halign-center", label: "Center", icon: "align-center" },
-          { value: "cv-td-halign-right", label: "Right", icon: "align-right" },
-          { value: "cv-td-halign-justify", label: "Justify", icon: "align-justify" },
-        ],
-        () => s.tableCellHalign,
-        (v) => (s.tableCellHalign = v),
-        d.tableCellHalign
-      );
-      addSegmentedRow(
-        sub,
-        "V-Align",
-        [
-          { value: "cv-td-valign-top", label: "Top", icon: "arrow-up" },
-          { value: "cv-td-valign-middle", label: "Middle", icon: "minus" },
-          { value: "cv-td-valign-bottom", label: "Bottom", icon: "arrow-down" },
-        ],
-        () => s.tableCellValign,
-        (v) => (s.tableCellValign = v),
-        d.tableCellValign
-      );
-    }
+    const cellAlignment = createControlGroup(tablesBody, "Cell Alignment", {
+      name: "Custom Cell Alignment",
+      enabled: s.tableAlignStyle,
+      set: (value) => (s.tableAlignStyle = value),
+    });
+    addSegmentedRow(
+      cellAlignment,
+      "H-Align",
+      [
+        { value: "cv-td-halign-default", label: "Default (Markdown)", text: "Auto" },
+        { value: "cv-td-halign-left", label: "Left", icon: "align-left" },
+        { value: "cv-td-halign-center", label: "Center", icon: "align-center" },
+        { value: "cv-td-halign-right", label: "Right", icon: "align-right" },
+        { value: "cv-td-halign-justify", label: "Justify", icon: "align-justify" },
+      ],
+      () => s.tableCellHalign,
+      (v) => (s.tableCellHalign = v),
+      d.tableCellHalign
+    );
+    addSegmentedRow(
+      cellAlignment,
+      "V-Align",
+      [
+        { value: "cv-td-valign-top", label: "Top", icon: "arrow-up" },
+        { value: "cv-td-valign-middle", label: "Middle", icon: "minus" },
+        { value: "cv-td-valign-bottom", label: "Bottom", icon: "arrow-down" },
+      ],
+      () => s.tableCellValign,
+      (v) => (s.tableCellValign = v),
+      d.tableCellValign
+    );
 
-    addToggleRow(tablesBody, "Style Table Header", () => s.tableHeaderStyle, (v) => (s.tableHeaderStyle = v), true);
-    if (s.tableHeaderStyle) {
-      const sub = tablesBody.createDiv({ cls: "cv-panel-subbox" });
-      const thColors = sub.createDiv({ cls: "cv-panel-color-grid" });
-      addColorItem(thColors, "Header Background", () => s.overrideTableHeaderBg, d.overrideTableHeaderBg);
-      addColorItem(thColors, "Header Text", () => s.overrideTableHeaderColor, d.overrideTableHeaderColor);
-      addSliderRow(sub, "Header Size", 0.75, 1.2, 0.05, "em", () => s.overrideTableHeaderSize, (v) => (s.overrideTableHeaderSize = v), d.overrideTableHeaderSize);
-      addToggleRow(sub, "Uppercase", () => s.tableHeaderUppercase, (v) => (s.tableHeaderUppercase = v));
-      addSegmentedRow(
-        sub,
-        "H-Align",
-        [
-          { value: "cv-th-halign-default", label: "Default", text: "Auto" },
-          { value: "cv-th-halign-left", label: "Left", icon: "align-left" },
-          { value: "cv-th-halign-center", label: "Center", icon: "align-center" },
-          { value: "cv-th-halign-right", label: "Right", icon: "align-right" },
-        ],
-        () => s.tableHeaderHalign,
-        (v) => (s.tableHeaderHalign = v),
-        d.tableHeaderHalign
-      );
-      addSegmentedRow(
-        sub,
-        "V-Align",
-        [
-          { value: "cv-th-valign-default", label: "Default", text: "Auto" },
-          { value: "cv-th-valign-top", label: "Top", icon: "arrow-up" },
-          { value: "cv-th-valign-middle", label: "Middle", icon: "minus" },
-          { value: "cv-th-valign-bottom", label: "Bottom", icon: "arrow-down" },
-        ],
-        () => s.tableHeaderValign,
-        (v) => (s.tableHeaderValign = v),
-        d.tableHeaderValign
-      );
-    }
+    const headerStyle = createControlGroup(tablesBody, "Table Header", {
+      name: "Style Table Header",
+      enabled: s.tableHeaderStyle,
+      set: (value) => (s.tableHeaderStyle = value),
+    });
+    const thColors = headerStyle.createDiv({ cls: "cv-panel-color-grid" });
+    addColorItem(thColors, "Header Background", () => s.overrideTableHeaderBg, d.overrideTableHeaderBg);
+    addColorItem(thColors, "Header Text", () => s.overrideTableHeaderColor, d.overrideTableHeaderColor);
+    addSliderRow(headerStyle, "Header Size", 0.75, 1.2, 0.05, "em", () => s.overrideTableHeaderSize, (v) => (s.overrideTableHeaderSize = v), d.overrideTableHeaderSize);
+    addToggleRow(headerStyle, "Uppercase", () => s.tableHeaderUppercase, (v) => (s.tableHeaderUppercase = v));
+    addSegmentedRow(
+      headerStyle,
+      "H-Align",
+      [
+        { value: "cv-th-halign-default", label: "Default", text: "Auto" },
+        { value: "cv-th-halign-left", label: "Left", icon: "align-left" },
+        { value: "cv-th-halign-center", label: "Center", icon: "align-center" },
+        { value: "cv-th-halign-right", label: "Right", icon: "align-right" },
+      ],
+      () => s.tableHeaderHalign,
+      (v) => (s.tableHeaderHalign = v),
+      d.tableHeaderHalign
+    );
+    addSegmentedRow(
+      headerStyle,
+      "V-Align",
+      [
+        { value: "cv-th-valign-default", label: "Default", text: "Auto" },
+        { value: "cv-th-valign-top", label: "Top", icon: "arrow-up" },
+        { value: "cv-th-valign-middle", label: "Middle", icon: "minus" },
+        { value: "cv-th-valign-bottom", label: "Bottom", icon: "arrow-down" },
+      ],
+      () => s.tableHeaderValign,
+      (v) => (s.tableHeaderValign = v),
+      d.tableHeaderValign
+    );
 
-    addToggleRow(tablesBody, "Style First Column", () => s.tableFirstcolStyle, (v) => (s.tableFirstcolStyle = v), true);
-    if (s.tableFirstcolStyle) {
-      const sub = tablesBody.createDiv({ cls: "cv-panel-subbox" });
-      const fcColors = sub.createDiv({ cls: "cv-panel-color-grid" });
-      addColorItem(fcColors, "First Column Background", () => s.overrideTableFirstcolBg, d.overrideTableFirstcolBg);
-      addColorItem(fcColors, "First Column Text", () => s.overrideTableFirstcolColor, d.overrideTableFirstcolColor);
-      addSelectRow(
-        sub,
-        "Weight",
-        { "400": "Normal (400)", "500": "Medium (500)", "600": "Semibold (600)", "700": "Bold (700)" },
-        () => s.overrideTableFirstcolWeight,
-        (v) => (s.overrideTableFirstcolWeight = v),
-        d.overrideTableFirstcolWeight
-      );
-      addSegmentedRow(
-        sub,
-        "H-Align",
-        [
-          { value: "cv-fc-halign-default", label: "Default", text: "Auto" },
-          { value: "cv-fc-halign-left", label: "Left", icon: "align-left" },
-          { value: "cv-fc-halign-center", label: "Center", icon: "align-center" },
-          { value: "cv-fc-halign-right", label: "Right", icon: "align-right" },
-        ],
-        () => s.tableFirstcolHalign,
-        (v) => (s.tableFirstcolHalign = v),
-        d.tableFirstcolHalign
-      );
-      addSegmentedRow(
-        sub,
-        "V-Align",
-        [
-          { value: "cv-fc-valign-default", label: "Default", text: "Auto" },
-          { value: "cv-fc-valign-top", label: "Top", icon: "arrow-up" },
-          { value: "cv-fc-valign-middle", label: "Middle", icon: "minus" },
-          { value: "cv-fc-valign-bottom", label: "Bottom", icon: "arrow-down" },
-        ],
-        () => s.tableFirstcolValign,
-        (v) => (s.tableFirstcolValign = v),
-        d.tableFirstcolValign
-      );
-    }
+    const firstColumn = createControlGroup(tablesBody, "First Column", {
+      name: "Style First Column",
+      enabled: s.tableFirstcolStyle,
+      set: (value) => (s.tableFirstcolStyle = value),
+    });
+    const fcColors = firstColumn.createDiv({ cls: "cv-panel-color-grid" });
+    addColorItem(fcColors, "First Column Background", () => s.overrideTableFirstcolBg, d.overrideTableFirstcolBg);
+    addColorItem(fcColors, "First Column Text", () => s.overrideTableFirstcolColor, d.overrideTableFirstcolColor);
+    addSelectRow(
+      firstColumn,
+      "Weight",
+      { "400": "Normal (400)", "500": "Medium (500)", "600": "Semibold (600)", "700": "Bold (700)" },
+      () => s.overrideTableFirstcolWeight,
+      (v) => (s.overrideTableFirstcolWeight = v),
+      d.overrideTableFirstcolWeight
+    );
+    addSegmentedRow(
+      firstColumn,
+      "H-Align",
+      [
+        { value: "cv-fc-halign-default", label: "Default", text: "Auto" },
+        { value: "cv-fc-halign-left", label: "Left", icon: "align-left" },
+        { value: "cv-fc-halign-center", label: "Center", icon: "align-center" },
+        { value: "cv-fc-halign-right", label: "Right", icon: "align-right" },
+      ],
+      () => s.tableFirstcolHalign,
+      (v) => (s.tableFirstcolHalign = v),
+      d.tableFirstcolHalign
+    );
+    addSegmentedRow(
+      firstColumn,
+      "V-Align",
+      [
+        { value: "cv-fc-valign-default", label: "Default", text: "Auto" },
+        { value: "cv-fc-valign-top", label: "Top", icon: "arrow-up" },
+        { value: "cv-fc-valign-middle", label: "Middle", icon: "minus" },
+        { value: "cv-fc-valign-bottom", label: "Bottom", icon: "arrow-down" },
+      ],
+      () => s.tableFirstcolValign,
+      (v) => (s.tableFirstcolValign = v),
+      d.tableFirstcolValign
+    );
 
-    addToggleRow(tablesBody, "Zebra Striped Rows", () => s.tableStriped, (v) => (s.tableStriped = v));
-    addToggleRow(tablesBody, "Row Hover Highlight", () => s.tableHover, (v) => (s.tableHover = v));
+    const rowAppearance = createControlGroup(tablesBody, "Row Appearance");
+    addToggleRow(rowAppearance, "Zebra Striped Rows", () => s.tableStriped, (v) => (s.tableStriped = v));
+    addToggleRow(rowAppearance, "Row Hover Highlight", () => s.tableHover, (v) => (s.tableHover = v));
 
     finishRender();
   }
