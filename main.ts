@@ -534,6 +534,12 @@ class CustomVisualsSidePanelView extends ItemView {
     }
 
     // Helper builders
+    const createControlGroup = (parent: HTMLElement, label: string) => {
+      const group = parent.createEl("fieldset", { cls: "cv-panel-control-group" });
+      group.createEl("legend", { text: label });
+      return group.createDiv({ cls: "cv-panel-control-surface" });
+    };
+
     const addSelectRow = (
       parent: HTMLElement,
       label: string,
@@ -576,7 +582,7 @@ class CustomVisualsSidePanelView extends ItemView {
       const dot = lblWrap.createSpan({ cls: "cv-panel-override-dot" });
       lblWrap.createSpan({ cls: "cv-panel-label", text: label });
 
-      const group = row.createDiv({ cls: "cv-panel-seg-group" });
+      const group = row.createDiv({ cls: "cv-panel-seg-group", attr: { role: "group", "aria-label": label } });
       const buttons: { val: string; el: HTMLButtonElement }[] = [];
 
       const syncUI = () => {
@@ -805,7 +811,7 @@ class CustomVisualsSidePanelView extends ItemView {
       s.overrideHeader[modeKey] = fresh.overrideHeader[modeKey];
       await this.plugin.saveSettings(true);
     });
-    const colorGrid = colorsBody.createDiv({ cls: "cv-panel-color-grid" });
+    const colorGrid = colorsBody.createDiv({ cls: "cv-panel-control-surface cv-panel-color-grid" });
     addColorItem(colorGrid, "Bold", () => s.overrideStrong, d.overrideStrong);
     addColorItem(colorGrid, "Italic", () => s.overrideEm, d.overrideEm);
     addColorItem(colorGrid, "Code", () => s.overrideCode, d.overrideCode);
@@ -821,10 +827,11 @@ class CustomVisualsSidePanelView extends ItemView {
       s.overrideCodeSize = d.overrideCodeSize;
       await this.plugin.saveSettings(true);
     });
-    addSelectRow(typoBody, "UI Font", INTERFACE_FONTS, () => s.overrideFontInterface, (v) => (s.overrideFontInterface = v), d.overrideFontInterface);
-    addSelectRow(typoBody, "Text Font", TEXT_FONTS, () => s.overrideFontText, (v) => (s.overrideFontText = v), d.overrideFontText);
-    addSelectRow(typoBody, "Mono Font", MONO_FONTS, () => s.overrideFontMonospace, (v) => (s.overrideFontMonospace = v), d.overrideFontMonospace);
-    addSliderRow(typoBody, "Code Size", 0.75, 1.1, 0.025, "em", () => s.overrideCodeSize, (v) => (s.overrideCodeSize = v), d.overrideCodeSize);
+    const fonts = createControlGroup(typoBody, "Fonts");
+    addSelectRow(fonts, "UI Font", INTERFACE_FONTS, () => s.overrideFontInterface, (v) => (s.overrideFontInterface = v), d.overrideFontInterface);
+    addSelectRow(fonts, "Text Font", TEXT_FONTS, () => s.overrideFontText, (v) => (s.overrideFontText = v), d.overrideFontText);
+    addSelectRow(fonts, "Mono Font", MONO_FONTS, () => s.overrideFontMonospace, (v) => (s.overrideFontMonospace = v), d.overrideFontMonospace);
+    addSliderRow(createControlGroup(typoBody, "Inline code"), "Code Size", 0.75, 1.1, 0.025, "em", () => s.overrideCodeSize, (v) => (s.overrideCodeSize = v), d.overrideCodeSize);
 
     // 3. Reading Layout
     const layoutBody = createSection("layout", "Reading Layout", async () => {
@@ -844,20 +851,12 @@ class CustomVisualsSidePanelView extends ItemView {
       s.overrideLinkStyle = d.overrideLinkStyle;
       await this.plugin.saveSettings(true);
     });
-    addSliderRow(layoutBody, "Body Font Size", 14, 24, 1, "px", () => s.overrideFontSize, (v) => (s.overrideFontSize = v), d.overrideFontSize);
-    addSliderRow(layoutBody, "Line Height", 1.2, 2.2, 0.05, "", () => s.overrideLineHeight, (v) => (s.overrideLineHeight = v), d.overrideLineHeight);
-    addSliderRow(layoutBody, "Column Width", 500, 1100, 20, "px", () => s.overrideLineWidth, (v) => (s.overrideLineWidth = v), d.overrideLineWidth);
-    addSliderRow(layoutBody, "Paragraph Space", 0, 2.5, 0.1, "rem", () => s.overridePSpacing, (v) => (s.overridePSpacing = v), d.overridePSpacing);
-    addSliderRow(layoutBody, "First-Line Indent", 0, 3, 0.25, "em", () => s.overrideIndent, (v) => (s.overrideIndent = v), d.overrideIndent);
-    addSliderRow(layoutBody, "Line Pad Top", 0, 1.5, 0.05, "em", () => s.overrideLinePadTop, (v) => (s.overrideLinePadTop = v), d.overrideLinePadTop);
-    addSliderRow(layoutBody, "Line Pad Bottom", 0, 1.5, 0.05, "em", () => s.overrideLinePadBottom, (v) => (s.overrideLinePadBottom = v), d.overrideLinePadBottom);
-    addSliderRow(layoutBody, "List Spacing", 0, 0.6, 0.025, "em", () => s.overrideListSpacing, (v) => (s.overrideListSpacing = v), d.overrideListSpacing);
-    addSliderRow(layoutBody, "Sublist Spacing", 0, 0.6, 0.025, "em", () => s.overrideSublistSpacing, (v) => (s.overrideSublistSpacing = v), d.overrideSublistSpacing);
-    addSliderRow(layoutBody, "Heading Top Space", 0.5, 4, 0.25, "rem", () => s.overrideHeadingSpacing, (v) => (s.overrideHeadingSpacing = v), d.overrideHeadingSpacing);
-    addSliderRow(layoutBody, "Heading Scale", 0.8, 1.4, 0.05, "x", () => s.overrideHeadingScale, (v) => (s.overrideHeadingScale = v), d.overrideHeadingScale);
-    addSliderRow(layoutBody, "Fold Animation", 0, 400, 20, "ms", () => s.overrideFoldDuration, (v) => (s.overrideFoldDuration = v), d.overrideFoldDuration);
+    const measure = createControlGroup(layoutBody, "Text and measure");
+    addSliderRow(measure, "Body Font Size", 14, 24, 1, "px", () => s.overrideFontSize, (v) => (s.overrideFontSize = v), d.overrideFontSize);
+    addSliderRow(measure, "Line Height", 1.2, 2.2, 0.05, "", () => s.overrideLineHeight, (v) => (s.overrideLineHeight = v), d.overrideLineHeight);
+    addSliderRow(measure, "Column Width", 500, 1100, 20, "px", () => s.overrideLineWidth, (v) => (s.overrideLineWidth = v), d.overrideLineWidth);
     addSegmentedRow(
-      layoutBody,
+      measure,
       "Alignment",
       [
         { value: "initial", label: "Theme Default", text: "Auto" },
@@ -868,8 +867,21 @@ class CustomVisualsSidePanelView extends ItemView {
       (v) => (s.overrideTextAlign = v),
       d.overrideTextAlign
     );
+    const paragraphs = createControlGroup(layoutBody, "Paragraphs");
+    addSliderRow(paragraphs, "Paragraph Space", 0, 2.5, 0.1, "rem", () => s.overridePSpacing, (v) => (s.overridePSpacing = v), d.overridePSpacing);
+    addSliderRow(paragraphs, "First-Line Indent", 0, 3, 0.25, "em", () => s.overrideIndent, (v) => (s.overrideIndent = v), d.overrideIndent);
+    addSliderRow(paragraphs, "Line Pad Top", 0, 1.5, 0.05, "em", () => s.overrideLinePadTop, (v) => (s.overrideLinePadTop = v), d.overrideLinePadTop);
+    addSliderRow(paragraphs, "Line Pad Bottom", 0, 1.5, 0.05, "em", () => s.overrideLinePadBottom, (v) => (s.overrideLinePadBottom = v), d.overrideLinePadBottom);
+    const lists = createControlGroup(layoutBody, "Lists");
+    addSliderRow(lists, "List Spacing", 0, 0.6, 0.025, "em", () => s.overrideListSpacing, (v) => (s.overrideListSpacing = v), d.overrideListSpacing);
+    addSliderRow(lists, "Sublist Spacing", 0, 0.6, 0.025, "em", () => s.overrideSublistSpacing, (v) => (s.overrideSublistSpacing = v), d.overrideSublistSpacing);
+    const headings = createControlGroup(layoutBody, "Headings");
+    addSliderRow(headings, "Heading Top Space", 0.5, 4, 0.25, "rem", () => s.overrideHeadingSpacing, (v) => (s.overrideHeadingSpacing = v), d.overrideHeadingSpacing);
+    addSliderRow(headings, "Heading Scale", 0.8, 1.4, 0.05, "x", () => s.overrideHeadingScale, (v) => (s.overrideHeadingScale = v), d.overrideHeadingScale);
+    const display = createControlGroup(layoutBody, "Display");
+    addSliderRow(display, "Fold Animation", 0, 400, 20, "ms", () => s.overrideFoldDuration, (v) => (s.overrideFoldDuration = v), d.overrideFoldDuration);
     addSelectRow(
-      layoutBody,
+      display,
       "Link Underline",
       {
         "cv-link-theme": "Theme Default",
