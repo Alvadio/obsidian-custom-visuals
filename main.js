@@ -302,9 +302,10 @@ var CustomVisualsPlugin = class extends import_obsidian.Plugin {
     }
   }
 };
-var CustomVisualsSidePanelView = class extends import_obsidian.ItemView {
+var _CustomVisualsSidePanelView = class _CustomVisualsSidePanelView extends import_obsidian.ItemView {
   constructor(leaf, plugin) {
     super(leaf);
+    this.presetGroup = `cv-preset-${_CustomVisualsSidePanelView.nextPresetGroup++}`;
     this.openSections = {
       colors: true,
       typography: false,
@@ -355,19 +356,17 @@ var CustomVisualsSidePanelView = class extends import_obsidian.ItemView {
     resetAllBtn.addEventListener("click", async () => {
       await this.plugin.resetAllSettings();
     });
-    const addSelectRow = (parent, label, options, get, set, defVal, highlight = false) => {
+    const addSelectRow = (parent, label, options, get, set, defVal) => {
       const row = parent.createDiv({ cls: "cv-panel-row" });
       const lblWrap = row.createDiv({ cls: "cv-panel-label-wrap" });
-      const dot = defVal !== void 0 ? lblWrap.createSpan({ cls: "cv-panel-override-dot" }) : null;
-      const lbl = lblWrap.createSpan({ cls: "cv-panel-label", text: label });
-      if (highlight) lbl.addClass("is-active-mode");
-      const updateDot = () => {
-        if (dot && defVal !== void 0) {
-          dot.toggleClass("is-modified", get() !== defVal);
-        }
-      };
+      const dot = lblWrap.createSpan({ cls: "cv-panel-override-dot" });
+      lblWrap.createSpan({ cls: "cv-panel-label", text: label });
+      const updateDot = () => dot.toggleClass("is-modified", get() !== defVal);
       updateDot();
-      const select = row.createEl("select", { cls: "dropdown cv-panel-select" });
+      const select = row.createEl("select", {
+        cls: "dropdown cv-panel-select",
+        attr: { "aria-label": label }
+      });
       for (const [val, text] of Object.entries(options)) {
         const opt = select.createEl("option", { value: val, text });
         if (val === get()) opt.selected = true;
@@ -390,12 +389,13 @@ var CustomVisualsSidePanelView = class extends import_obsidian.ItemView {
         dot.toggleClass("is-modified", cur !== defVal);
         for (const b of buttons) {
           b.el.toggleClass("is-active", b.val === cur);
+          b.el.setAttribute("aria-pressed", String(b.val === cur));
         }
       };
       for (const opt of options) {
         const btn = group.createEl("button", {
           cls: "cv-panel-seg-btn",
-          attr: { title: opt.label, type: "button" }
+          attr: { title: opt.label, "aria-label": opt.label, type: "button" }
         });
         if (opt.icon) {
           (0, import_obsidian.setIcon)(btn, opt.icon);
@@ -414,14 +414,19 @@ var CustomVisualsSidePanelView = class extends import_obsidian.ItemView {
     const addToggleRow = (parent, label, get, set, rerenderOnToggle = false) => {
       const row = parent.createDiv({ cls: "cv-panel-row" });
       row.createSpan({ cls: "cv-panel-label", text: label });
-      const toggle = row.createDiv({ cls: "checkbox-container" });
-      if (get()) toggle.addClass("is-enabled");
-      toggle.addEventListener("click", async () => {
-        const next = !get();
+      const toggle = new import_obsidian.ToggleComponent(row);
+      toggle.toggleEl.setAttribute("aria-label", label);
+      toggle.setValue(get()).onChange(async (next) => {
         set(next);
-        toggle.toggleClass("is-enabled", next);
         await this.plugin.saveSettings(false);
-        if (rerenderOnToggle) this.render();
+        if (rerenderOnToggle) {
+          const hadFocus = row.contains(row.ownerDocument.activeElement);
+          this.render();
+          if (hadFocus) {
+            const replacement = Array.from(container.querySelectorAll(".checkbox-container")).find((el) => el.getAttribute("aria-label") === label);
+            replacement?.focus({ preventScroll: true });
+          }
+        }
       });
     };
     const addSliderRow = (parent, label, min, max, step, unit, get, set, def) => {
@@ -431,14 +436,16 @@ var CustomVisualsSidePanelView = class extends import_obsidian.ItemView {
       const dot = lblWrap.createSpan({ cls: "cv-panel-override-dot" });
       lblWrap.createSpan({ cls: "cv-panel-label", text: label });
       const valWrap = head.createDiv({ cls: "cv-panel-slider-val" });
-      const valText = valWrap.createSpan({ text: `${get()}${unit}` });
+      const valText = valWrap.createSpan({ cls: "cv-panel-slider-value" });
       const resetBtn = valWrap.createEl("button", {
         cls: "cv-panel-mini-reset",
         text: "\u21BA",
-        attr: { title: `Reset to ${def}${unit}` }
+        attr: {
+          title: `Reset to ${def}${unit}`,
+          "aria-label": `Reset ${label} to ${def}${unit}`,
+          type: "button"
+        }
       });
-      const syncDot = () => dot.toggleClass("is-modified", get() !== def);
-      syncDot();
       const slider = block.createEl("input", {
         cls: "slider cv-panel-slider",
         type: "range",
@@ -446,14 +453,20 @@ var CustomVisualsSidePanelView = class extends import_obsidian.ItemView {
           min: String(min),
           max: String(max),
           step: String(step),
-          value: String(get())
+          value: String(get()),
+          "aria-label": label
         }
       });
+      const syncSlider = () => {
+        const value = `${get()}${unit}`;
+        valText.setText(value);
+        slider.setAttribute("aria-valuetext", value);
+        dot.toggleClass("is-modified", get() !== def);
+      };
+      syncSlider();
       slider.addEventListener("input", () => {
-        const num = Number(slider.value);
-        set(num);
-        valText.setText(`${num}${unit}`);
-        syncDot();
+        set(slider.valueAsNumber);
+        syncSlider();
         this.plugin.applySettings();
       });
       slider.addEventListener("change", async () => {
@@ -462,8 +475,7 @@ var CustomVisualsSidePanelView = class extends import_obsidian.ItemView {
       resetBtn.addEventListener("click", async () => {
         set(def);
         slider.value = String(def);
-        valText.setText(`${def}${unit}`);
-        syncDot();
+        syncSlider();
         await this.plugin.saveSettings(false);
       });
     };
@@ -473,7 +485,7 @@ var CustomVisualsSidePanelView = class extends import_obsidian.ItemView {
       const input = left.createEl("input", {
         cls: "cv-panel-color-input",
         type: "color",
-        attr: { value: get()[modeKey] }
+        attr: { value: get()[modeKey], "aria-label": `${label} color (${modeKey})` }
       });
       const dot = left.createSpan({ cls: "cv-panel-override-dot" });
       left.createSpan({ cls: "cv-panel-color-name", text: label });
@@ -482,7 +494,11 @@ var CustomVisualsSidePanelView = class extends import_obsidian.ItemView {
       const resetBtn = item.createEl("button", {
         cls: "cv-panel-mini-reset",
         text: "\u21BA",
-        attr: { title: `Reset to ${def[modeKey]}` }
+        attr: {
+          title: `Reset to ${def[modeKey]}`,
+          "aria-label": `Reset ${label} color`,
+          type: "button"
+        }
       });
       input.addEventListener("input", () => {
         get()[modeKey] = input.value;
@@ -520,25 +536,38 @@ var CustomVisualsSidePanelView = class extends import_obsidian.ItemView {
       });
       return details.createDiv({ cls: "cv-panel-section-body" });
     };
-    const presetsCard = container.createDiv({ cls: "cv-panel-card" });
-    addSelectRow(
-      presetsCard,
-      "Dark Theme",
-      DARK_PALETTES,
-      () => s.darkPalette,
-      (v) => s.darkPalette = v,
-      void 0,
-      isDark
-    );
-    addSelectRow(
-      presetsCard,
-      "Light Theme",
-      LIGHT_PALETTES,
-      () => s.lightPalette,
-      (v) => s.lightPalette = v,
-      void 0,
-      !isDark
-    );
+    const presets = container.createEl("fieldset", { cls: "cv-panel-presets" });
+    presets.createEl("legend", { text: isDark ? "Dark presets" : "Light presets" });
+    const gallery = presets.createDiv({ cls: "cv-panel-preset-grid" });
+    const paletteKey = isDark ? "darkPalette" : "lightPalette";
+    const paletteOptions = isDark ? DARK_PALETTES : LIGHT_PALETTES;
+    for (const [id, name] of Object.entries(paletteOptions)) {
+      const card = gallery.createEl("label", { cls: "cv-panel-preset" });
+      const radio = card.createEl("input", {
+        type: "radio",
+        attr: { name: this.presetGroup, value: id }
+      });
+      radio.checked = s[paletteKey] === id;
+      const preview = card.createSpan({
+        cls: `cv-panel-preset-preview ${id}`,
+        attr: { "aria-hidden": "true" }
+      });
+      preview.createSpan({ cls: "cv-panel-preview-heading", text: "Field notes" });
+      const sample = preview.createSpan({ cls: "cv-panel-preview-line" });
+      sample.createSpan({ cls: "cv-panel-preview-link", text: "A link" });
+      sample.createEl("code", { text: "code" });
+      const caption = card.createSpan({ cls: "cv-panel-preset-caption" });
+      caption.createSpan({ text: name });
+      const check = caption.createSpan({
+        cls: "cv-panel-preset-check",
+        attr: { "aria-hidden": "true" }
+      });
+      (0, import_obsidian.setIcon)(check, "check");
+      radio.addEventListener("change", async () => {
+        s[paletteKey] = id;
+        await this.plugin.saveSettings(false);
+      });
+    }
     const overrideCard = container.createDiv({ cls: "cv-panel-card" });
     addToggleRow(
       overrideCard,
@@ -766,6 +795,8 @@ var CustomVisualsSidePanelView = class extends import_obsidian.ItemView {
     container.scrollTop = scrollTop;
   }
 };
+_CustomVisualsSidePanelView.nextPresetGroup = 0;
+var CustomVisualsSidePanelView = _CustomVisualsSidePanelView;
 var CustomVisualsSettingTab = class extends import_obsidian.PluginSettingTab {
   constructor(app, plugin) {
     super(app, plugin);

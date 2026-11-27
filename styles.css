@@ -8,7 +8,8 @@
    1. DARK MODE THEMES (Full Spectrum)
    Note: cv-dark-none defines nothing so Obsidian defaults stay intact.
    ========================================== */
-body.theme-dark.cv-dark-dracula {
+body.theme-dark.cv-dark-dracula,
+.cv-panel-preset-preview.cv-dark-dracula {
     --theme-strong: #FFB86C;
     --theme-em: #F2FA8C;
     --theme-code: #4FFA7B;
@@ -40,7 +41,8 @@ body.theme-dark.cv-dark-dracula {
     --theme-table-firstcol-color: #FFB86C;
 }
 
-body.theme-dark.cv-dark-noir {
+body.theme-dark.cv-dark-noir,
+.cv-panel-preset-preview.cv-dark-noir {
     --theme-strong: #FBBF24;
     --theme-em: #E2E8F0;
     --theme-code: #34D399;
@@ -72,7 +74,8 @@ body.theme-dark.cv-dark-noir {
     --theme-table-firstcol-color: #FBBF24;
 }
 
-body.theme-dark.cv-dark-nordic {
+body.theme-dark.cv-dark-nordic,
+.cv-panel-preset-preview.cv-dark-nordic {
     --theme-strong: #38BDF8;
     --theme-em: #A7F3D0;
     --theme-code: #2DD4BF;
@@ -104,7 +107,8 @@ body.theme-dark.cv-dark-nordic {
     --theme-table-firstcol-color: #38BDF8;
 }
 
-body.theme-dark.cv-dark-cyber {
+body.theme-dark.cv-dark-cyber,
+.cv-panel-preset-preview.cv-dark-cyber {
     --theme-strong: #F43F5E;
     --theme-em: #F59E0B;
     --theme-code: #10B981;
@@ -140,7 +144,8 @@ body.theme-dark.cv-dark-cyber {
    2. LIGHT MODE THEMES (Full Spectrum)
    Note: cv-light-none defines nothing so Obsidian defaults stay intact.
    ========================================== */
-body.theme-light.cv-light-dracula {
+body.theme-light.cv-light-dracula,
+.cv-panel-preset-preview.cv-light-dracula {
     --theme-strong: #C25100;
     --theme-em: #7A5B00;
     --theme-code: #127A36;
@@ -172,7 +177,8 @@ body.theme-light.cv-light-dracula {
     --theme-table-firstcol-color: #C25100;
 }
 
-body.theme-light.cv-light-editorial {
+body.theme-light.cv-light-editorial,
+.cv-panel-preset-preview.cv-light-editorial {
     --theme-strong: #111827;
     --theme-em: #B45309;
     --theme-code: #0F766E;
@@ -204,7 +210,8 @@ body.theme-light.cv-light-editorial {
     --theme-table-firstcol-color: #111827;
 }
 
-body.theme-light.cv-light-nordic {
+body.theme-light.cv-light-nordic,
+.cv-panel-preset-preview.cv-light-nordic {
     --theme-strong: #1E293B;
     --theme-em: #0F766E;
     --theme-code: #0369A1;
@@ -236,7 +243,8 @@ body.theme-light.cv-light-nordic {
     --theme-table-firstcol-color: #1E293B;
 }
 
-body.theme-light.cv-light-warm {
+body.theme-light.cv-light-warm,
+.cv-panel-preset-preview.cv-light-warm {
     --theme-strong: #451A03;
     --theme-em: #B45309;
     --theme-code: #15803D;
@@ -717,17 +725,6 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     font-size: var(--font-ui-medium);
 }
 
-.cv-panel-badge {
-    font-size: 10px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    padding: 1px 6px;
-    border-radius: 999px;
-    background: var(--background-modifier-border);
-    color: var(--text-muted);
-}
-
 .cv-panel-icon-btn {
     background: transparent;
     border: 1px solid transparent;
@@ -745,6 +742,137 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
 .cv-panel-icon-btn:hover {
     background: var(--background-modifier-hover);
     color: var(--text-normal);
+}
+
+.cv-panel-presets {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.cv-panel-presets > legend {
+    margin-block-end: 8px;
+    padding: 0;
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+.cv-panel-preset-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 112px), 1fr));
+    gap: 8px;
+}
+
+.cv-panel-preset {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: var(--radius-m);
+    background: var(--background-primary-alt);
+    cursor: pointer;
+    overflow: hidden;
+}
+
+.cv-panel-preset:hover {
+    border-color: var(--background-modifier-border-hover, var(--text-muted));
+}
+
+.cv-panel-preset:focus-within {
+    outline: 2px solid var(--interactive-accent);
+    outline-offset: 2px;
+}
+
+.cv-panel-preset:has(> input:checked) {
+    border-color: var(--interactive-accent);
+    box-shadow: inset 0 0 0 1px var(--interactive-accent);
+}
+
+@supports selector(:has(*)) {
+    .cv-panel-preset > input {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        margin: 0;
+        clip-path: inset(50%);
+        overflow: hidden;
+    }
+}
+
+.cv-panel-preset-preview {
+    /* Prevent the active note palette from leaking into the default card. */
+    --theme-header: initial;
+    --theme-link: initial;
+    --theme-code: initial;
+    --theme-code-bg: initial;
+    --theme-font-text: initial;
+    --theme-font-monospace: initial;
+
+    display: grid;
+    gap: 5px;
+    padding: 9px 10px;
+    background: var(--background-primary);
+    border-bottom: 1px solid var(--background-modifier-border);
+    font-family: var(--theme-font-text, var(--font-default));
+}
+
+.cv-panel-preview-heading {
+    color: var(--theme-header, var(--h1-color, var(--text-normal)));
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.15;
+}
+
+.cv-panel-preview-line {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    font-size: var(--font-ui-smaller);
+}
+
+.cv-panel-preview-link {
+    color: var(--theme-link, var(--link-color));
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.cv-panel-preview-line > code {
+    padding: 1px 4px;
+    border-radius: var(--radius-s);
+    background: var(--theme-code-bg, var(--code-background));
+    color: var(--theme-code, var(--code-normal));
+    font-family: var(--theme-font-monospace, var(--font-monospace));
+    font-size: inherit;
+}
+
+.cv-panel-preset-caption {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 14px;
+    align-items: start;
+    gap: 4px;
+    padding: 7px 8px;
+    color: var(--text-normal);
+    font-size: var(--font-ui-smaller);
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.cv-panel-preset-check {
+    color: var(--interactive-accent);
+    visibility: hidden;
+}
+
+.cv-panel-preset > input:checked ~ .cv-panel-preset-caption .cv-panel-preset-check {
+    visibility: visible;
+}
+
+.cv-panel-preset-check > svg {
+    display: block;
+    width: 14px;
+    height: 14px;
 }
 
 .cv-panel-card {
@@ -771,11 +899,6 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-}
-
-.cv-panel-label.is-active-mode {
-    font-weight: 600;
-    color: var(--interactive-accent);
 }
 
 .cv-panel-select {
@@ -892,8 +1015,10 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     border: none;
     color: var(--text-faint);
     cursor: pointer;
-    padding: 0 2px;
-    font-size: 11px;
+    min-width: 24px;
+    min-height: 24px;
+    padding: 2px;
+    font-size: 13px;
     line-height: 1;
     flex-shrink: 0;
 }
@@ -922,6 +1047,16 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     display: inline-flex;
     align-items: center;
     gap: 4px;
+}
+
+.cv-panel-slider-value {
+    min-inline-size: 5ch;
+    padding: 2px 5px;
+    border-radius: var(--radius-s);
+    background: var(--background-primary);
+    color: var(--text-normal);
+    text-align: end;
+    white-space: nowrap;
 }
 
 .cv-panel-slider {

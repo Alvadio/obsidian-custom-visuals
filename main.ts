@@ -1,4 +1,4 @@
-import { App, ItemView, Plugin, PluginSettingTab, Setting, WorkspaceLeaf, setIcon } from "obsidian";
+import { App, ItemView, ToggleComponent, Plugin, PluginSettingTab, Setting, WorkspaceLeaf, setIcon } from "obsidian";
 
 const VIEW_TYPE_CUSTOM_VISUALS = "custom-visuals-panel";
 
@@ -394,6 +394,8 @@ export default class CustomVisualsPlugin extends Plugin {
 }
 
 class CustomVisualsSidePanelView extends ItemView {
+  private static nextPresetGroup = 0;
+  private readonly presetGroup = `cv-preset-${CustomVisualsSidePanelView.nextPresetGroup++}`;
   plugin: CustomVisualsPlugin;
   private openSections: Record<string, boolean> = {
     colors: true,
@@ -466,26 +468,20 @@ class CustomVisualsSidePanelView extends ItemView {
       options: Record<string, string>,
       get: () => string,
       set: (v: string) => void,
-      defVal?: string,
-      highlight = false
+      defVal: string
     ) => {
       const row = parent.createDiv({ cls: "cv-panel-row" });
       const lblWrap = row.createDiv({ cls: "cv-panel-label-wrap" });
-      const dot =
-        defVal !== undefined
-          ? lblWrap.createSpan({ cls: "cv-panel-override-dot" })
-          : null;
-      const lbl = lblWrap.createSpan({ cls: "cv-panel-label", text: label });
-      if (highlight) lbl.addClass("is-active-mode");
+      const dot = lblWrap.createSpan({ cls: "cv-panel-override-dot" });
+      lblWrap.createSpan({ cls: "cv-panel-label", text: label });
 
-      const updateDot = () => {
-        if (dot && defVal !== undefined) {
-          dot.toggleClass("is-modified", get() !== defVal);
-        }
-      };
+      const updateDot = () => dot.toggleClass("is-modified", get() !== defVal);
       updateDot();
 
-      const select = row.createEl("select", { cls: "dropdown cv-panel-select" });
+      const select = row.createEl("select", {
+        cls: "dropdown cv-panel-select",
+        attr: { "aria-label": label },
+      });
       for (const [val, text] of Object.entries(options)) {
         const opt = select.createEl("option", { value: val, text });
         if (val === get()) opt.selected = true;
@@ -518,13 +514,14 @@ class CustomVisualsSidePanelView extends ItemView {
         dot.toggleClass("is-modified", cur !== defVal);
         for (const b of buttons) {
           b.el.toggleClass("is-active", b.val === cur);
+          b.el.setAttribute("aria-pressed", String(b.val === cur));
         }
       };
 
       for (const opt of options) {
         const btn = group.createEl("button", {
           cls: "cv-panel-seg-btn",
-          attr: { title: opt.label, type: "button" },
+          attr: { title: opt.label, "aria-label": opt.label, type: "button" },
         });
         if (opt.icon) {
           setIcon(btn, opt.icon);
@@ -551,14 +548,20 @@ class CustomVisualsSidePanelView extends ItemView {
       const row = parent.createDiv({ cls: "cv-panel-row" });
       row.createSpan({ cls: "cv-panel-label", text: label });
 
-      const toggle = row.createDiv({ cls: "checkbox-container" });
-      if (get()) toggle.addClass("is-enabled");
-      toggle.addEventListener("click", async () => {
-        const next = !get();
+      const toggle = new ToggleComponent(row);
+      toggle.toggleEl.setAttribute("aria-label", label);
+      toggle.setValue(get()).onChange(async (next) => {
         set(next);
-        toggle.toggleClass("is-enabled", next);
         await this.plugin.saveSettings(false);
-        if (rerenderOnToggle) this.render();
+        if (rerenderOnToggle) {
+          const hadFocus = row.contains(row.ownerDocument.activeElement);
+          this.render();
+          if (hadFocus) {
+            const replacement = Array.from(container.querySelectorAll<HTMLElement>(".checkbox-container"))
+              .find((el) => el.getAttribute("aria-label") === label);
+            replacement?.focus({ preventScroll: true });
+          }
+        }
       });
     };
 
@@ -580,15 +583,16 @@ class CustomVisualsSidePanelView extends ItemView {
       lblWrap.createSpan({ cls: "cv-panel-label", text: label });
 
       const valWrap = head.createDiv({ cls: "cv-panel-slider-val" });
-      const valText = valWrap.createSpan({ text: `${get()}${unit}` });
+      const valText = valWrap.createSpan({ cls: "cv-panel-slider-value" });
       const resetBtn = valWrap.createEl("button", {
         cls: "cv-panel-mini-reset",
         text: "↺",
-        attr: { title: `Reset to ${def}${unit}` },
+        attr: {
+          title: `Reset to ${def}${unit}`,
+          "aria-label": `Reset ${label} to ${def}${unit}`,
+          type: "button",
+        },
       });
-
-      const syncDot = () => dot.toggleClass("is-modified", get() !== def);
-      syncDot();
 
       const slider = block.createEl("input", {
         cls: "slider cv-panel-slider",
@@ -598,14 +602,21 @@ class CustomVisualsSidePanelView extends ItemView {
           max: String(max),
           step: String(step),
           value: String(get()),
+          "aria-label": label,
         },
       });
 
+      const syncSlider = () => {
+        const value = `${get()}${unit}`;
+        valText.setText(value);
+        slider.setAttribute("aria-valuetext", value);
+        dot.toggleClass("is-modified", get() !== def);
+      };
+      syncSlider();
+
       slider.addEventListener("input", () => {
-        const num = Number(slider.value);
-        set(num);
-        valText.setText(`${num}${unit}`);
-        syncDot();
+        set(slider.valueAsNumber);
+        syncSlider();
         this.plugin.applySettings();
       });
 
@@ -616,8 +627,7 @@ class CustomVisualsSidePanelView extends ItemView {
       resetBtn.addEventListener("click", async () => {
         set(def);
         slider.value = String(def);
-        valText.setText(`${def}${unit}`);
-        syncDot();
+        syncSlider();
         await this.plugin.saveSettings(false);
       });
     };
@@ -633,7 +643,7 @@ class CustomVisualsSidePanelView extends ItemView {
       const input = left.createEl("input", {
         cls: "cv-panel-color-input",
         type: "color",
-        attr: { value: get()[modeKey] },
+        attr: { value: get()[modeKey], "aria-label": `${label} color (${modeKey})` },
       });
       const dot = left.createSpan({ cls: "cv-panel-override-dot" });
       left.createSpan({ cls: "cv-panel-color-name", text: label });
@@ -645,7 +655,11 @@ class CustomVisualsSidePanelView extends ItemView {
       const resetBtn = item.createEl("button", {
         cls: "cv-panel-mini-reset",
         text: "↺",
-        attr: { title: `Reset to ${def[modeKey]}` },
+        attr: {
+          title: `Reset to ${def[modeKey]}`,
+          "aria-label": `Reset ${label} color`,
+          type: "button",
+        },
       });
 
       input.addEventListener("input", () => {
@@ -694,26 +708,42 @@ class CustomVisualsSidePanelView extends ItemView {
       return details.createDiv({ cls: "cv-panel-section-body" });
     };
 
-    // Theme Presets Card
-    const presetsCard = container.createDiv({ cls: "cv-panel-card" });
-    addSelectRow(
-      presetsCard,
-      "Dark Theme",
-      DARK_PALETTES,
-      () => s.darkPalette,
-      (v) => (s.darkPalette = v),
-      undefined,
-      isDark
-    );
-    addSelectRow(
-      presetsCard,
-      "Light Theme",
-      LIGHT_PALETTES,
-      () => s.lightPalette,
-      (v) => (s.lightPalette = v),
-      undefined,
-      !isDark
-    );
+    const presets = container.createEl("fieldset", { cls: "cv-panel-presets" });
+    presets.createEl("legend", { text: isDark ? "Dark presets" : "Light presets" });
+    const gallery = presets.createDiv({ cls: "cv-panel-preset-grid" });
+    const paletteKey = isDark ? "darkPalette" : "lightPalette";
+    const paletteOptions = isDark ? DARK_PALETTES : LIGHT_PALETTES;
+
+    for (const [id, name] of Object.entries(paletteOptions)) {
+      const card = gallery.createEl("label", { cls: "cv-panel-preset" });
+      const radio = card.createEl("input", {
+        type: "radio",
+        attr: { name: this.presetGroup, value: id },
+      });
+      radio.checked = s[paletteKey] === id;
+
+      const preview = card.createSpan({
+        cls: `cv-panel-preset-preview ${id}`,
+        attr: { "aria-hidden": "true" },
+      });
+      preview.createSpan({ cls: "cv-panel-preview-heading", text: "Field notes" });
+      const sample = preview.createSpan({ cls: "cv-panel-preview-line" });
+      sample.createSpan({ cls: "cv-panel-preview-link", text: "A link" });
+      sample.createEl("code", { text: "code" });
+
+      const caption = card.createSpan({ cls: "cv-panel-preset-caption" });
+      caption.createSpan({ text: name });
+      const check = caption.createSpan({
+        cls: "cv-panel-preset-check",
+        attr: { "aria-hidden": "true" },
+      });
+      setIcon(check, "check");
+
+      radio.addEventListener("change", async () => {
+        s[paletteKey] = id;
+        await this.plugin.saveSettings(false);
+      });
+    }
 
     // Master Manual Overrides Toggle
     const overrideCard = container.createDiv({ cls: "cv-panel-card" });
