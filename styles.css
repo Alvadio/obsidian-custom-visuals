@@ -721,7 +721,7 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     box-sizing: border-box;
     min-block-size: 0;
     overflow: auto;
-    scroll-padding-block-start: 64px;
+    scroll-padding-block-start: calc(var(--cv-sticky-offset, 48px) + 44px);
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -738,9 +738,7 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
 }
 
 .cv-panel-header {
-    position: sticky;
-    inset-block-start: 0;
-    z-index: 1;
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -799,12 +797,14 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     color: var(--text-normal);
 }
 
-.cv-panel-presets {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    border: 1px solid var(--background-modifier-border);
-    border-radius: var(--radius-m);
-    background: var(--cv-control-surface);
+.cv-panel-sticky-preset {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 3;
+    margin-block-start: -6px;
+    margin-inline: calc(-1 * var(--cv-panel-inset));
+    padding: 6px var(--cv-panel-inset) 0;
+    background: var(--background-secondary, var(--background-primary));
 }
 
 .cv-panel-preset-status {
@@ -856,7 +856,10 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
 .cv-panel-preset-picker {
     gap: 4px;
     padding: 4px 8px 4px var(--cv-panel-inset);
-    border-block-end: 1px solid var(--background-modifier-border);
+    border: 1px solid var(--background-modifier-border);
+    border-start-start-radius: var(--radius-m);
+    border-start-end-radius: var(--radius-m);
+    background: var(--cv-control-surface);
 }
 
 .cv-panel-preset-picker .cv-panel-select-host {
@@ -924,9 +927,12 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
 
     display: grid;
     gap: 4px;
+    margin-block-start: -13px;
     padding: 8px var(--cv-panel-inset) 10px;
-    border-end-start-radius: calc(var(--radius-m) - 1px);
-    border-end-end-radius: calc(var(--radius-m) - 1px);
+    border: 1px solid var(--background-modifier-border);
+    border-block-start: 0;
+    border-end-start-radius: var(--radius-m);
+    border-end-end-radius: var(--radius-m);
     background: var(--background-primary);
     font-family: var(--theme-font-text, var(--font-default));
     font-size: calc(var(--theme-font-size, 1rem) * 0.75);
@@ -1216,13 +1222,17 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
 }
 
 .cv-panel-disclosure > summary {
+    position: sticky;
+    inset-block-start: var(--cv-sticky-offset, 48px);
+    z-index: 2;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 6px;
     min-height: 40px;
-    padding-inline: var(--cv-panel-inset) 44px;
+    padding-inline: var(--cv-panel-inset) 6px;
     border-radius: var(--radius-s);
+    background: var(--background-secondary, var(--background-primary));
     color: var(--text-normal);
     cursor: pointer;
     font-weight: 600;
@@ -1246,6 +1256,7 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
 }
 
 .cv-panel-section-caption {
+    flex: 1 1 auto;
     gap: 8px;
 }
 
@@ -1298,9 +1309,6 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
 }
 
 .cv-panel .cv-panel-section-reset {
-    position: absolute;
-    inset-block-start: 6px;
-    inset-inline-end: 8px;
     display: grid;
     place-items: center;
     width: 28px;

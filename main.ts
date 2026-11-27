@@ -802,6 +802,7 @@ class CustomVisualsSidePanelView extends ItemView {
   private controlsRoot: Root | null = null;
   private updatePresetPicker: (() => void) | null = null;
   private stopSectionReveal: (() => void) | null = null;
+  private stopStickySync: (() => void) | null = null;
   private openSections = { ...DEFAULT_OPEN_SECTIONS };
   private renderedPreset: string | null = null;
 
@@ -837,6 +838,7 @@ class CustomVisualsSidePanelView extends ItemView {
 
   async onClose() {
     this.stopSectionReveal?.();
+    this.stopStickySync?.();
     this.controlsRoot?.unmount();
     this.controlsRoot = null;
     this.updatePresetPicker = null;
@@ -860,7 +862,7 @@ class CustomVisualsSidePanelView extends ItemView {
     }
   }
 
-  private revealLastSection(section: HTMLElement, header: HTMLElement) {
+  private revealLastSection(section: HTMLElement, stickyHeader: HTMLElement) {
     this.stopSectionReveal?.();
     const pane = this.contentEl;
     const view = pane.ownerDocument.defaultView;
@@ -870,7 +872,7 @@ class CustomVisualsSidePanelView extends ItemView {
     const reveal = () => {
       const bounds = section.getBoundingClientRect();
       const visibleBottom = pane.getBoundingClientRect().top + pane.clientTop + pane.clientHeight - bottomPadding;
-      const spaceAboveSection = bounds.top - header.getBoundingClientRect().bottom;
+      const spaceAboveSection = bounds.top - stickyHeader.getBoundingClientRect().bottom;
       const shift = Math.min(bounds.bottom - visibleBottom, spaceAboveSection);
       if (shift > 0) pane.scrollTop += shift;
     };
@@ -896,6 +898,7 @@ class CustomVisualsSidePanelView extends ItemView {
     if (!root) return;
 
     this.stopSectionReveal?.();
+    this.stopStickySync?.();
     this.updatePresetPicker = null;
     const container = this.contentEl;
     const scrollTop = container.scrollTop;
@@ -904,11 +907,22 @@ class CustomVisualsSidePanelView extends ItemView {
     container.empty();
     container.addClass("cv-panel");
     const controls: ReactPortal[] = [];
+    let stickyPreset!: HTMLElement;
+    const syncStickyOffset = () => {
+      if (stickyPreset) container.style.setProperty("--cv-sticky-offset", `${stickyPreset.offsetHeight}px`);
+    };
     const mountControl = (host: HTMLElement, control: ReturnType<typeof createElement>) => {
       controls.push(createPortal(control, host, String(controls.length)));
     };
     const finishRender = () => {
       flushSync(() => root.render(controls));
+      syncStickyOffset();
+      const observer = new ResizeObserver(syncStickyOffset);
+      observer.observe(stickyPreset);
+      this.stopStickySync = () => {
+        observer.disconnect();
+        this.stopStickySync = null;
+      };
       container.scrollTop = scrollTop;
     };
 
@@ -1273,12 +1287,14 @@ class CustomVisualsSidePanelView extends ItemView {
       setIcon(chevron, "chevron-down");
 
       const resetLabel = `Reset ${title} section`;
-      const resetBtn = section.createEl("button", {
+      const resetBtn = summary.createEl("button", {
         cls: "cv-panel-mini-reset cv-panel-section-reset",
         attr: { type: "button", title: resetLabel, "aria-label": resetLabel },
       });
       setIcon(resetBtn, "rotate-ccw");
-      resetBtn.addEventListener("click", async () => {
+      resetBtn.addEventListener("click", async (event) => {
+        event.preventDefault();
+        event.stopPropagation();
         const restoreFocus = container.ownerDocument.activeElement === resetBtn;
         await onReset();
         if (restoreFocus) {
@@ -1295,18 +1311,18 @@ class CustomVisualsSidePanelView extends ItemView {
         if (wasOpen !== details.open) this.plugin.saveEditorSections(this.openSections);
         if (section !== container.lastElementChild) return;
         if (!details.open) this.stopSectionReveal?.();
-        else if (!wasOpen) this.revealLastSection(section, header);
+        else if (!wasOpen) this.revealLastSection(section, stickyPreset);
       });
       return details.createDiv({ cls: "cv-panel-section-body" });
     };
 
-    const presets = container.createDiv({ cls: "cv-panel-presets" });
-    const selection = presets.createDiv({ cls: "cv-panel-row cv-panel-preset-picker" });
+    stickyPreset = container.createDiv({ cls: "cv-panel-sticky-preset" });
+    const selection = stickyPreset.createDiv({ cls: "cv-panel-row cv-panel-preset-picker" });
     const presetLabel = "Preset";
     appendSettingIcon(selection, presetLabel);
     const presetHost = selection.createDiv({ cls: "cv-panel-select-host" });
 
-    const preview = presets.createDiv({
+    const preview = container.createDiv({
       cls: `cv-panel-preset-preview ${this.plugin.basePreset(selectedPreset)}`,
       attr: { "aria-hidden": "true" },
     });
