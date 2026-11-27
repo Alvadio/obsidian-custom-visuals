@@ -48,9 +48,9 @@ body.theme-dark.cv-dark-noir,
     --theme-code-bg: #1E242B;
     --theme-link: #60A5FA;
     --theme-header: #F3F4F6;
-    --theme-font-interface: 'Manrope', 'SF Pro Text', -apple-system, sans-serif;
+    --theme-font-interface: 'Manrope', sans-serif;
     --theme-font-text: 'Lora', serif;
-    --theme-font-monospace: 'IBM Plex Mono', ui-monospace, monospace;
+    --theme-font-monospace: 'IBM Plex Mono', monospace;
     --theme-code-size: 0.85em;
     --theme-p-spacing: 1.1rem;
     --theme-indent: 0em;
@@ -82,7 +82,7 @@ body.theme-dark.cv-dark-nordic,
     --theme-header: #E2E8F0;
     --theme-font-interface: 'Inter', 'SF Pro Text', -apple-system, sans-serif;
     --theme-font-text: 'Literata', serif;
-    --theme-font-monospace: 'Fira Code', ui-monospace, monospace;
+    --theme-font-monospace: 'Fira Code', monospace;
     --theme-code-size: 0.85em;
     --theme-p-spacing: 1rem;
     --theme-indent: 0em;
@@ -112,7 +112,7 @@ body.theme-dark.cv-dark-cyber,
     --theme-code-bg: #1A162B;
     --theme-link: #06B6D4;
     --theme-header: #8B5CF6;
-    --theme-font-interface: 'Play', 'SF Pro Text', -apple-system, sans-serif;
+    --theme-font-interface: 'Play', sans-serif;
     --theme-font-text: 'IBM Plex Sans', sans-serif;
     --theme-font-monospace: 'JetBrains Mono', ui-monospace, monospace;
     --theme-code-size: 0.875em;
@@ -182,7 +182,7 @@ body.theme-light.cv-light-editorial,
     --theme-header: #1E3A8A;
     --theme-font-interface: 'Inter', 'SF Pro Text', -apple-system, sans-serif;
     --theme-font-text: 'EB Garamond', serif;
-    --theme-font-monospace: 'IBM Plex Mono', ui-monospace, monospace;
+    --theme-font-monospace: 'IBM Plex Mono', monospace;
     --theme-code-size: 0.825em;
     --theme-p-spacing: 0.6rem;
     --theme-indent: 1.5em;
@@ -246,7 +246,7 @@ body.theme-light.cv-light-warm,
     --theme-header: #78350F;
     --theme-font-interface: 'Inter', 'SF Pro Text', -apple-system, sans-serif;
     --theme-font-text: 'Literata', serif;
-    --theme-font-monospace: 'IBM Plex Mono', ui-monospace, monospace;
+    --theme-font-monospace: 'IBM Plex Mono', monospace;
     --theme-code-size: 0.85em;
     --theme-p-spacing: 0.8rem;
     --theme-indent: 1.25em;
@@ -862,11 +862,28 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     --theme-link: initial;
     --theme-code: initial;
     --theme-code-bg: initial;
+    --theme-font-interface: initial;
     --theme-font-text: initial;
-    --theme-font-size: initial;
-    --theme-heading-scale: initial;
-    --theme-code-size: initial;
     --theme-font-monospace: initial;
+    --theme-code-size: initial;
+    --theme-p-spacing: initial;
+    --theme-indent: initial;
+    --theme-line-pad-top: initial;
+    --theme-line-pad-bottom: initial;
+    --theme-line-height: initial;
+    --theme-line-width: initial;
+    --theme-font-size: initial;
+    --theme-text-align: initial;
+    --theme-list-spacing: initial;
+    --theme-sublist-spacing: initial;
+    --theme-heading-spacing: initial;
+    --theme-heading-scale: initial;
+    --theme-link-decoration: initial;
+    --theme-link-decoration-hover: initial;
+    --theme-table-header-bg: initial;
+    --theme-table-header-color: initial;
+    --theme-table-firstcol-bg: initial;
+    --theme-table-firstcol-color: initial;
 
     display: grid;
     gap: 4px;
@@ -913,6 +930,26 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     color: var(--theme-code, var(--code-normal));
     font-family: var(--theme-font-monospace, var(--font-monospace));
     font-size: var(--theme-code-size, 0.875em);
+}
+
+.cv-panel-preview-table {
+    --table-text-size: 1em;
+    --table-header-size: 1em;
+    --table-column-min-width: 0;
+    margin-block-start: 4px;
+    font-size: 0.9em;
+}
+
+.cv-panel-preview-table table {
+    inline-size: 100%;
+    margin: 0;
+    border-collapse: collapse;
+}
+
+.cv-panel-preview-table :is(th, td) {
+    border: 1px solid var(--table-border-color, var(--background-modifier-border));
+    padding: 2px 6px;
+    overflow-wrap: anywhere;
 }
 
 .cv-panel-card {
@@ -1046,6 +1083,29 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     color: var(--interactive-accent);
 }
 
+.cv-panel .cv-panel-edit-preset {
+    padding: 0;
+}
+
+.cv-ui-switch-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-block-size: 40px;
+    padding: 8px var(--cv-panel-inset);
+    border-radius: var(--radius-m);
+    cursor: pointer;
+}
+
+.cv-ui-switch-card:hover {
+    background: var(--background-modifier-hover);
+}
+
+.cv-ui-switch-card .cv-ui-switch {
+    flex: none;
+}
+
 .cv-panel-switch-host {
     flex: none;
 }
@@ -1063,7 +1123,8 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     cursor: pointer;
 }
 
-.cv-panel .cv-ui-switch[aria-checked="true"] {
+.cv-panel .cv-ui-switch[aria-checked="true"],
+.cv-panel .cv-ui-switch-card[aria-checked="true"] .cv-ui-switch {
     background: var(--interactive-accent);
     border-color: var(--interactive-accent);
 }
@@ -1080,7 +1141,8 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     --cv-switch-travel: -14px;
 }
 
-.cv-ui-switch[aria-checked="true"] .cv-ui-switch-thumb {
+.cv-ui-switch[aria-checked="true"] .cv-ui-switch-thumb,
+.cv-ui-switch-card[aria-checked="true"] .cv-ui-switch-thumb {
     transform: translateX(var(--cv-switch-travel));
     background: var(--text-on-accent);
 }

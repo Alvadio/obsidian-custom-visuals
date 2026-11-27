@@ -73,6 +73,18 @@ interface SavedPreset {
   values: PresetPatch;
 }
 
+const DEFAULT_OPEN_SECTIONS: Record<string, boolean> = {
+  colors: true,
+  typography: false,
+  layout: false,
+  tables: false,
+};
+
+interface PresetEditorState {
+  visible: boolean;
+  sections?: Record<string, boolean>;
+}
+
 interface CustomVisualsSettings extends PresetValues {
   darkPalette: string;
   lightPalette: string;
@@ -81,6 +93,7 @@ interface CustomVisualsSettings extends PresetValues {
   savedPresets: Record<string, SavedPreset>;
   deletedPresets: string[];
   presetDrafts: Record<string, PresetPatch>;
+  presetEditors: Record<string, PresetEditorState>;
   presetSelectionVersion: 2;
 }
 
@@ -143,6 +156,7 @@ const DEFAULT_SETTINGS: CustomVisualsSettings = {
   savedPresets: {},
   deletedPresets: [],
   presetDrafts: {},
+  presetEditors: {},
   presetSelectionVersion: 2,
 };
 
@@ -419,6 +433,7 @@ export default class CustomVisualsPlugin extends Plugin {
 
   private factoryValues(id: string, mode: ColorMode): PresetValues {
     const values: PresetValues = structuredClone(DEFAULT_PRESET_VALUES);
+    if (id === obsidianPreset(mode)) return values;
     const probe = document.body.createDiv({ cls: `cv-panel-preset-preview ${id}` });
     probe.style.display = "none";
     const style = getComputedStyle(probe);
@@ -456,11 +471,35 @@ export default class CustomVisualsPlugin extends Plugin {
     const draft = this.currentDraft();
     if (Object.keys(draft).length) {
       this.settings.presetDrafts[original] = structuredClone(draft);
+      const editor = this.settings.presetEditors[original] ??= { visible: this.settings.useOverrides };
+      editor.visible = this.settings.useOverrides;
+      if (!isEditedPreset(id)) {
+        const panel = this.app.workspace.getLeavesOfType(VIEW_TYPE_CUSTOM_VISUALS)
+          .map((leaf) => leaf.view).find((view) => view instanceof CustomVisualsSidePanelView);
+        editor.sections = panel?.sectionState();
+      }
       this.settings[key] = editedPreset(original);
     } else if (isEditedPreset(id)) {
-      delete this.settings.presetDrafts[original];
+      this.removeDraft(original);
       this.settings[key] = original;
     }
+  }
+
+  private removeDraft(id: string) {
+    delete this.settings.presetDrafts[id];
+    delete this.settings.presetEditors[id];
+  }
+
+  editorState(id: string): PresetEditorState | undefined {
+    return isEditedPreset(id) ? this.settings.presetEditors[originalPreset(id)] : undefined;
+  }
+
+  saveEditorSections(sections: Record<string, boolean>) {
+    const id = this.settings[paletteKey(colorMode())];
+    if (!isEditedPreset(id)) return;
+    const editor = this.settings.presetEditors[originalPreset(id)] ??= { visible: this.settings.useOverrides };
+    editor.sections = { ...sections };
+    void this.saveSettings(false);
   }
 
   currentBaseline(): PresetValues {
@@ -493,7 +532,12 @@ export default class CustomVisualsPlugin extends Plugin {
     this.rememberDraft();
     if (!Object.prototype.hasOwnProperty.call(this.presetOptions(mode), id)) return;
     this.settings[paletteKey(mode)] = id;
-    if (mode === colorMode()) this.settings.useOverrides = isEditedPreset(id);
+    if (mode === colorMode()) {
+      this.settings.useOverrides = this.editorState(id)?.visible ?? isEditedPreset(id);
+      for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_CUSTOM_VISUALS)) {
+        if (leaf.view instanceof CustomVisualsSidePanelView) leaf.view.resetSectionContext();
+      }
+    }
     this.openPreset(colorMode());
     await this.saveSettings();
   }
@@ -512,7 +556,7 @@ export default class CustomVisualsPlugin extends Plugin {
         ...(isEditedPreset(source) ? this.settings.presetDrafts[original] : undefined),
       }),
     };
-    if (!startEditing && isEditedPreset(source)) delete this.settings.presetDrafts[original];
+    if (!startEditing && isEditedPreset(source)) this.removeDraft(original);
     this.settings[paletteKey(mode)] = id;
     if (mode === colorMode()) this.settings.useOverrides = startEditing;
     this.openPreset(colorMode());
@@ -530,7 +574,7 @@ export default class CustomVisualsPlugin extends Plugin {
       if (this.settings.savedPresets[id]) delete this.settings.savedPresets[id];
       else this.settings.deletedPresets.push(id);
     }
-    delete this.settings.presetDrafts[original];
+    this.removeDraft(original);
     if (this.settings[key] === id || (!deletingEdits && originalPreset(this.settings[key]) === id)) {
       this.settings[key] = deletingEdits ? original : obsidianPreset(mode);
       if (mode === colorMode()) this.settings.useOverrides = false;
@@ -541,7 +585,7 @@ export default class CustomVisualsPlugin extends Plugin {
 
   async resetPresetLibrary() {
     Object.assign(this.settings, {
-      savedPresets: {}, deletedPresets: [], presetDrafts: {}, useOverrides: false,
+      savedPresets: {}, deletedPresets: [], presetDrafts: {}, presetEditors: {}, useOverrides: false,
       darkPalette: DEFAULT_SETTINGS.darkPalette, lightPalette: DEFAULT_SETTINGS.lightPalette,
     });
     this.openPreset(colorMode());
@@ -646,7 +690,8 @@ export default class CustomVisualsPlugin extends Plugin {
     if (this.workingMode !== mode) {
       this.rememberDraft();
       this.openPreset(mode);
-      s.useOverrides = isEditedPreset(s[paletteKey(mode)]);
+      const id = s[paletteKey(mode)];
+      s.useOverrides = this.editorState(id)?.visible ?? isEditedPreset(id);
     }
 
     body.classList.add(this.basePreset(s.darkPalette), this.basePreset(s.lightPalette));
@@ -684,7 +729,6 @@ export default class CustomVisualsPlugin extends Plugin {
 
 const SIDEBAR_SETTING_ICONS: Record<string, string> = {
   Preset: "palette",
-  "Manual Overrides": "sliders-horizontal",
   Bold: "bold",
   Italic: "italic",
   Code: "code",
@@ -728,12 +772,16 @@ class CustomVisualsSidePanelView extends ItemView {
   private controlsRoot: Root | null = null;
   private updatePresetPicker: (() => void) | null = null;
   private stopSectionReveal: (() => void) | null = null;
-  private openSections: Record<string, boolean> = {
-    colors: true,
-    typography: false,
-    layout: true,
-    tables: false,
-  };
+  private openSections = { ...DEFAULT_OPEN_SECTIONS };
+  private renderedPreset: string | null = null;
+
+  sectionState() {
+    return { ...this.openSections };
+  }
+
+  resetSectionContext() {
+    this.renderedPreset = null;
+  }
 
   constructor(leaf: WorkspaceLeaf, plugin: CustomVisualsPlugin) {
     super(leaf);
@@ -839,6 +887,11 @@ class CustomVisualsSidePanelView extends ItemView {
     const d = this.plugin.currentBaseline();
     const isDark = document.body.classList.contains("theme-dark");
     const modeKey = isDark ? "dark" : "light";
+    const selectedPreset = s[paletteKey(modeKey)];
+    if (selectedPreset !== this.renderedPreset) {
+      this.openSections = { ...DEFAULT_OPEN_SECTIONS, ...this.plugin.editorState(selectedPreset)?.sections };
+      this.renderedPreset = selectedPreset;
+    }
 
     // Header with clickable Dark/Light preview toggle
     const header = container.createDiv({ cls: "cv-panel-header" });
@@ -1042,23 +1095,26 @@ class CustomVisualsSidePanelView extends ItemView {
       label: string,
       get: () => boolean,
       set: (v: boolean) => void,
-      rerenderOnToggle = false
+      fullCard = false
     ) => {
-      const row = parent.createDiv({ cls: "cv-panel-row" });
-      const caption = row.createDiv({ cls: "cv-panel-label-wrap" });
-      appendSettingIcon(caption, label);
-      caption.createSpan({ cls: "cv-panel-label", text: label });
+      const row = fullCard ? parent : parent.createDiv({ cls: "cv-panel-row" });
+      if (!fullCard) {
+        const caption = row.createDiv({ cls: "cv-panel-label-wrap" });
+        appendSettingIcon(caption, label);
+        caption.createSpan({ cls: "cv-panel-label", text: label });
+      }
 
       const host = row.createDiv({ cls: "cv-panel-switch-host" });
       let toggleRevision = 0;
       mountControl(host, createElement(Switch, {
         label,
+        cardIcon: fullCard ? "sliders-horizontal" : undefined,
         defaultChecked: get(),
         onCheckedChange: async (next: boolean) => {
           const revision = ++toggleRevision;
           set(next);
           await this.plugin.saveSettings(false);
-          if (rerenderOnToggle) {
+          if (fullCard) {
             // Let the switch finish moving before replacing it with the refreshed controls.
             await Promise.allSettled(host.getAnimations({ subtree: true }).map((animation) => animation.finished));
             if (revision !== toggleRevision || !container.contains(row)) return;
@@ -1192,6 +1248,7 @@ class CustomVisualsSidePanelView extends ItemView {
         if (!container.contains(section)) return;
         const wasOpen = this.openSections[id];
         this.openSections[id] = details.open;
+        if (wasOpen !== details.open) this.plugin.saveEditorSections(this.openSections);
         if (section !== container.lastElementChild) return;
         if (!details.open) this.stopSectionReveal?.();
         else if (!wasOpen) this.revealLastSection(section, header);
@@ -1203,7 +1260,6 @@ class CustomVisualsSidePanelView extends ItemView {
     const selection = presets.createDiv({ cls: "cv-panel-row cv-panel-preset-picker" });
     const presetLabel = "Preset";
     appendSettingIcon(selection, presetLabel);
-    const selectedPreset = s[paletteKey(modeKey)];
     const presetHost = selection.createDiv({ cls: "cv-panel-select-host" });
 
     const preview = presets.createDiv({
@@ -1220,6 +1276,19 @@ class CustomVisualsSidePanelView extends ItemView {
     sample.append(", and log it in ");
     sample.createEl("code", { text: "trail.md" });
     sample.append(".");
+
+    const tablePreview = preview.createDiv({ cls: "cv-panel-preview-table markdown-rendered" });
+    const table = tablePreview.createEl("table");
+    const tableHead = table.createEl("thead").createEl("tr");
+    for (const heading of ["Waypoint", "Distance"]) {
+      tableHead.createEl("th", { text: heading, attr: { scope: "col" } });
+    }
+    const tableBody = table.createEl("tbody");
+    for (const [waypoint, distance] of [["Pine Ridge", "3 km"], ["River Bend", "5 km"]]) {
+      const row = tableBody.createEl("tr");
+      row.createEl("td", { text: waypoint });
+      row.createEl("td", { text: distance });
+    }
 
     const pickerSlot = controls.length;
     const presetPicker = (value: string, options: Record<string, string>) => {
@@ -1288,11 +1357,10 @@ class CustomVisualsSidePanelView extends ItemView {
     };
     this.syncPresetPreview();
 
-    // Master Manual Overrides Toggle
-    const overrideCard = container.createDiv({ cls: "cv-panel-card" });
+    const overrideCard = container.createDiv({ cls: "cv-panel-card cv-panel-edit-preset" });
     addToggleRow(
       overrideCard,
-      "Manual Overrides",
+      "Edit preset",
       () => s.useOverrides,
       (v) => (s.useOverrides = v),
       true

@@ -3,7 +3,16 @@ import { Button } from "@base-ui/react/button";
 import { Select as SelectPrimitive } from "@base-ui/react/select";
 import { Slider as SliderPrimitive } from "@base-ui/react/slider";
 import { Switch as SwitchPrimitive } from "@base-ui/react/switch";
-import { Fragment, useState, type ComponentProps, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+
+/** Renders an Obsidian Lucide icon without recreating SVG nodes across parent re-renders. */
+function ObsidianIcon({ name }: { name: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (ref.current) setIcon(ref.current, name);
+  }, [name]);
+  return <span className="cv-panel-label-icon" aria-hidden="true" ref={ref} />;
+}
 
 // shadcn/ui Base UI recipes adapted to Obsidian's CSS variables and build.
 export function Select({
@@ -71,10 +80,19 @@ export function Select({
   );
 }
 
-export function Switch({ label, ...props }: SwitchPrimitive.Root.Props & { label: string }) {
+export function Switch({ label, cardIcon, ...props }: SwitchPrimitive.Root.Props & { label: string; cardIcon?: string }) {
+  const thumb = <SwitchPrimitive.Thumb className="cv-ui-switch-thumb" data-slot="switch-thumb" />;
   return (
-    <SwitchPrimitive.Root {...props} className="cv-ui-switch" data-slot="switch" aria-label={label}>
-      <SwitchPrimitive.Thumb className="cv-ui-switch-thumb" data-slot="switch-thumb" />
+    <SwitchPrimitive.Root {...props} className={cardIcon ? "cv-ui-switch-card" : "cv-ui-switch"} data-slot="switch" aria-label={label}>
+      {cardIcon ? (
+        <>
+          <span className="cv-panel-label-wrap">
+            <ObsidianIcon name={cardIcon} />
+            <span className="cv-panel-label">{label}</span>
+          </span>
+          <span className="cv-ui-switch" aria-hidden="true">{thumb}</span>
+        </>
+      ) : thumb}
     </SwitchPrimitive.Root>
   );
 }
@@ -121,16 +139,10 @@ export function SliderField({
     <>
       <div className="cv-panel-slider-head">
         <span className="cv-panel-label-wrap">
-          {(icon || iconName) && (
-            <span
-              className="cv-panel-label-icon"
-              aria-hidden="true"
-              ref={(element) => {
-                if (element && !icon && iconName) setIcon(element, iconName);
-              }}
-            >
-              {icon}
-            </span>
+          {icon ? (
+            <span className="cv-panel-label-icon" aria-hidden="true">{icon}</span>
+          ) : (
+            iconName && <ObsidianIcon name={iconName} />
           )}
           <span className="cv-panel-label">{label}</span>
         </span>
