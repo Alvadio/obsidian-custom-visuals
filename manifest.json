@@ -2,8 +2,9 @@
   "id": "custom-visuals",
   "name": "Custom Visuals",
   "version": "1.0.0",
-  "minAppVersion": "1.5.0",
+  "minAppVersion": "1.8.0",
   "description": "3-layer visual customization with dark/light theme presets, typography, reading layout, and table styling.",
   "author": "Vadym",
-  "isDesktopOnly": false
+  "authorUrl": "https://github.com/Alvadio",
+  "isDesktopOnly": true
 }

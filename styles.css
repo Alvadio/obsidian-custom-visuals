@@ -1254,6 +1254,7 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     position: sticky;
     inset-block-start: var(--cv-sticky-offset, 48px);
     z-index: 2;
+    container-type: scroll-state;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -1273,11 +1274,23 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
         var(--background-secondary, var(--background-primary));
 }
 
-.cv-panel-disclosure[open] > summary {
-    border-block-end: 1px solid var(--background-modifier-border);
-    border-end-start-radius: 0;
-    border-end-end-radius: 0;
+.cv-panel-disclosure > summary::after {
+    content: "";
+    position: absolute;
+    inset-inline: calc(-1 * var(--cv-panel-inset));
+    inset-block-end: 0;
+    height: 1px;
+    background: var(--background-modifier-border);
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 120ms ease;
+}
+
+@container scroll-state(stuck: top) {
+    .cv-panel-disclosure[open] > summary::after {
+        opacity: 1;
+    }
 }
 
 .cv-panel-disclosure > summary::-webkit-details-marker {

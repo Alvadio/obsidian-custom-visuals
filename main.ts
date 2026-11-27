@@ -333,13 +333,13 @@ export default class CustomVisualsPlugin extends Plugin {
       (leaf) => new CustomVisualsSidePanelView(leaf, this)
     );
 
-    this.addRibbonIcon("palette", "Open Custom Visuals panel", () => {
+    this.addRibbonIcon("swatch-book", "Open Custom Visuals panel", () => {
       this.toggleSidePanel();
     });
 
     this.addCommand({
-      id: "open-custom-visuals-panel",
-      name: "Open Custom Visuals side panel",
+      id: "open-panel",
+      name: "Open side panel",
       callback: () => this.activateSidePanel(),
     });
 
@@ -397,11 +397,16 @@ export default class CustomVisualsPlugin extends Plugin {
   }
 
   setColorScheme(mode: ColorMode) {
-    const appAny = this.app as any;
-    if (typeof appAny.changeTheme === "function") {
-      appAny.changeTheme(mode === "dark" ? "obsidian" : "moonstone");
+    // Undocumented App helpers used to persist Obsidian's light/dark theme choice.
+    interface InternalApp {
+      changeTheme?: (theme: "obsidian" | "moonstone" | "system") => void;
+      commands?: { executeCommandById?: (id: string) => void };
+    }
+    const internalApp = this.app as unknown as InternalApp;
+    if (typeof internalApp.changeTheme === "function") {
+      internalApp.changeTheme(mode === "dark" ? "obsidian" : "moonstone");
     } else if (mode !== colorMode()) {
-      appAny.commands?.executeCommandById?.("theme:toggle-light-dark");
+      internalApp.commands?.executeCommandById?.("theme:toggle-light-dark");
     }
   }
 
@@ -757,7 +762,7 @@ export default class CustomVisualsPlugin extends Plugin {
 }
 
 const SIDEBAR_SETTING_ICONS: Record<string, string> = {
-  Preset: "palette",
+  Preset: "swatch-book",
   Bold: "bold",
   Italic: "italic",
   Code: "code",
@@ -828,7 +833,7 @@ class CustomVisualsSidePanelView extends ItemView {
   }
 
   getIcon(): string {
-    return "palette";
+    return "swatch-book";
   }
 
   async onOpen() {
@@ -1762,7 +1767,7 @@ class CustomVisualsSettingTab extends PluginSettingTab {
       });
 
     new Setting(containerEl)
-      .setName("Fold Animation")
+      .setName("Fold animation")
       .setDesc("Duration in milliseconds for sidebar sections, switches, and note folding effects. Set to 0 to turn animation off.")
       .addSlider((slider) => {
         slider.setLimits(0, 400, 20).setValue(s.foldDuration).setDynamicTooltip().onChange(async (value) => {
