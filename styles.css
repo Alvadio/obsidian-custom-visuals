@@ -771,6 +771,28 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     background: var(--cv-control-surface);
 }
 
+.cv-panel-preset-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px 8px;
+    padding: 4px 8px;
+    border-block-start: 1px solid var(--background-modifier-border);
+}
+
+.cv-panel-preset-status {
+    margin-inline-end: auto;
+    color: var(--text-accent);
+    font-size: var(--font-ui-smaller);
+}
+
+.cv-preset-name-form,
+.cv-preset-name-form > label {
+    display: grid;
+    gap: 8px;
+}
+
 .cv-panel-preset-picker {
     padding: 4px 8px 4px var(--cv-panel-inset);
     border-block-end: 1px solid var(--background-modifier-border);
