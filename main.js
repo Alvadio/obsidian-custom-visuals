@@ -350,12 +350,56 @@ var _CustomVisualsSidePanelView = class _CustomVisualsSidePanelView extends impo
     });
     const resetAllBtn = header.createEl("button", {
       cls: "cv-panel-icon-btn",
-      text: "\u21BA Reset",
-      attr: { title: "Reset all settings to defaults" }
+      text: "Reset",
+      attr: { type: "button", title: "Reset all settings to defaults" }
     });
-    resetAllBtn.addEventListener("click", async () => {
-      await this.plugin.resetAllSettings();
+    const resetPopover = header.createDiv({
+      cls: "cv-panel-reset-popover",
+      attr: { popover: "auto", role: "dialog", "aria-label": "Reset Custom Visuals" }
     });
+    resetPopover.id = `${this.presetGroup}-reset`;
+    const renderResetPrompt = (parent, close) => {
+      parent.createSpan({ cls: "cv-panel-reset-title", text: "Reset all settings?" });
+      parent.createEl("p", { text: "Both palettes and all manual overrides will return to their defaults." });
+      const actions = parent.createDiv({ cls: "cv-panel-reset-actions" });
+      const cancel = actions.createEl("button", { text: "Cancel", attr: { type: "button" } });
+      cancel.setAttribute("autofocus", "");
+      cancel.addEventListener("click", close);
+      const confirm = actions.createEl("button", {
+        cls: "mod-warning",
+        text: "Reset all",
+        attr: { type: "button" }
+      });
+      confirm.addEventListener("click", async () => {
+        close();
+        await this.plugin.resetAllSettings();
+        container.querySelector(".cv-panel-icon-btn")?.focus({ preventScroll: true });
+      });
+      return cancel;
+    };
+    if (typeof resetPopover.showPopover === "function") {
+      resetAllBtn.setAttribute("popovertarget", resetPopover.id);
+      resetAllBtn.addEventListener("click", () => {
+        const bounds = resetAllBtn.getBoundingClientRect();
+        const viewportWidth = container.ownerDocument.documentElement.clientWidth;
+        const right = Math.min(viewportWidth - 280, viewportWidth - bounds.right);
+        resetPopover.style.setProperty("--cv-popover-right", `${Math.max(8, right)}px`);
+        resetPopover.style.setProperty("--cv-popover-top", `${bounds.bottom + 6}px`);
+      });
+      renderResetPrompt(resetPopover, () => {
+        resetPopover.hidePopover();
+        resetAllBtn.focus({ preventScroll: true });
+      });
+    } else {
+      resetPopover.remove();
+      resetAllBtn.addEventListener("click", () => {
+        const modal = new import_obsidian.Modal(this.app);
+        modal.contentEl.addClass("cv-panel-reset-modal");
+        const cancel = renderResetPrompt(modal.contentEl, () => modal.close());
+        modal.open();
+        cancel.focus();
+      });
+    }
     const addSelectRow = (parent, label, options, get, set, defVal) => {
       const row = parent.createDiv({ cls: "cv-panel-row" });
       const lblWrap = row.createDiv({ cls: "cv-panel-label-wrap" });
@@ -516,20 +560,26 @@ var _CustomVisualsSidePanelView = class _CustomVisualsSidePanelView extends impo
       });
     };
     const createSection = (id, title, onReset) => {
-      const details = container.createEl("details", { cls: "cv-panel-section" });
-      if (this.openSections[id]) details.setAttribute("open", "");
+      const section = container.createDiv({ cls: "cv-panel-section" });
+      const details = section.createEl("details", { cls: "cv-panel-disclosure" });
+      if (this.openSections[id]) details.open = true;
       const summary = details.createEl("summary");
       summary.createSpan({ text: title });
-      const right = summary.createDiv({ cls: "cv-panel-summary-right" });
-      const resetBtn = right.createEl("button", {
-        cls: "cv-panel-mini-reset",
-        text: "\u21BA",
-        attr: { title: `Reset ${title} section` }
+      const chevron = summary.createSpan({ cls: "cv-panel-section-chevron", attr: { "aria-hidden": "true" } });
+      (0, import_obsidian.setIcon)(chevron, "chevron-down");
+      const resetLabel = `Reset ${title} section`;
+      const resetBtn = section.createEl("button", {
+        cls: "cv-panel-mini-reset cv-panel-section-reset",
+        attr: { type: "button", title: resetLabel, "aria-label": resetLabel }
       });
-      resetBtn.addEventListener("click", async (e) => {
-        e.preventDefault();
-        e.stopPropagation();
+      (0, import_obsidian.setIcon)(resetBtn, "rotate-ccw");
+      resetBtn.addEventListener("click", async () => {
+        const restoreFocus = container.ownerDocument.activeElement === resetBtn;
         await onReset();
+        if (restoreFocus) {
+          const replacement = Array.from(container.querySelectorAll(".cv-panel-section-reset")).find((button) => button.getAttribute("aria-label") === resetLabel);
+          replacement?.focus({ preventScroll: true });
+        }
       });
       details.addEventListener("toggle", () => {
         this.openSections[id] = details.open;

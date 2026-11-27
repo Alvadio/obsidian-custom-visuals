@@ -698,10 +698,11 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
    5. SIDE PANEL GUI
    ========================================== */
 .cv-panel {
-    padding: 10px 12px 24px;
+    --cv-panel-inset: 12px;
+    padding: 12px var(--cv-panel-inset) 24px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 12px;
     font-size: var(--font-ui-small);
 }
 
@@ -710,7 +711,7 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding-bottom: 8px;
+    padding-bottom: 12px;
     border-bottom: 1px solid var(--background-modifier-border);
 }
 
@@ -731,7 +732,8 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     border-radius: var(--radius-s);
     color: var(--text-muted);
     cursor: pointer;
-    padding: 3px 6px;
+    min-height: 28px;
+    padding: 4px 8px;
     font-size: 11px;
     line-height: 1.2;
     display: inline-flex;
@@ -780,9 +782,15 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     border-color: var(--background-modifier-border-hover, var(--text-muted));
 }
 
-.cv-panel-preset:focus-within {
+.cv-panel :where(button, input, select, summary, [tabindex]):focus-visible,
+.cv-panel-preset:has(> input:focus-visible) {
     outline: 2px solid var(--interactive-accent);
     outline-offset: 2px;
+}
+
+.cv-panel .cv-panel-disclosure > summary:focus-visible,
+.cv-panel .cv-panel-seg-btn:focus-visible {
+    outline-offset: -3px;
 }
 
 .cv-panel-preset:has(> input:checked) {
@@ -879,7 +887,7 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     display: flex;
     flex-direction: column;
     gap: 8px;
-    padding: 8px 10px;
+    padding: 8px var(--cv-panel-inset);
     border: 1px solid var(--background-modifier-border);
     border-radius: var(--radius-m);
     background: var(--background-primary-alt);
@@ -902,64 +910,120 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
 }
 
 .cv-panel-select {
-    max-width: 165px;
-    min-width: 120px;
+    max-width: min(165px, 58%);
+    min-width: 0;
     height: 26px;
     font-size: var(--font-ui-smaller);
     padding: 0 6px;
 }
 
 .cv-panel-section {
-    border: 1px solid var(--background-modifier-border);
-    border-radius: var(--radius-m);
-    background: var(--background-primary-alt);
-    overflow: hidden;
+    position: relative;
+    border-block-end: 1px solid var(--background-modifier-border);
 }
 
-.cv-panel-section > summary {
-    cursor: pointer;
-    list-style: none;
-    padding: 7px 10px;
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--text-muted);
+.cv-panel-disclosure > summary {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    user-select: none;
+    gap: 8px;
+    min-height: 40px;
+    padding-inline: var(--cv-panel-inset) 44px;
+    border-radius: var(--radius-s);
+    color: var(--text-normal);
+    cursor: pointer;
+    font-weight: 600;
+    list-style: none;
 }
 
-.cv-panel-section > summary::-webkit-details-marker {
+.cv-panel-disclosure > summary:hover {
+    background: var(--background-modifier-hover);
+}
+
+.cv-panel-disclosure > summary::-webkit-details-marker {
     display: none;
 }
 
-.cv-panel-section > summary::after {
-    content: "▸";
-    font-size: 11px;
-    transition: transform 120ms ease;
+.cv-panel-section-chevron {
+    display: flex;
+    color: var(--text-muted);
 }
 
-.cv-panel-section[open] > summary::after {
-    transform: rotate(90deg);
+.cv-panel-section-chevron svg,
+.cv-panel-section-reset svg {
+    width: 14px;
+    height: 14px;
 }
 
-.cv-panel-section[open] > summary {
-    border-bottom: 1px solid var(--background-modifier-border);
+.cv-panel-disclosure[open] .cv-panel-section-chevron {
+    transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .cv-panel-section-chevron {
+        transition: transform 120ms ease;
+    }
+}
+
+.cv-panel .cv-panel-section-reset {
+    position: absolute;
+    inset-block-start: 6px;
+    inset-inline-end: 8px;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-s);
+    color: var(--text-muted);
+}
+
+.cv-panel-section-reset:hover {
+    background: var(--background-modifier-hover);
 }
 
 .cv-panel-section-body {
-    padding: 8px 10px;
     display: flex;
     flex-direction: column;
+    gap: 10px;
+    padding: 4px var(--cv-panel-inset) 12px;
+}
+
+.cv-panel-reset-popover {
+    inset: min(var(--cv-popover-top, 8px), max(8px, 100dvh - 170px)) var(--cv-popover-right, 8px) auto auto;
+    box-sizing: border-box;
+    width: min(272px, calc(100% - 16px));
+    margin: 0;
+    padding: 12px;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: var(--radius-m);
+    background: var(--background-primary);
+    color: var(--text-normal);
+    box-shadow: var(--shadow-s);
+}
+
+.cv-panel-reset-title {
+    display: block;
+    font-size: var(--font-ui-small);
+    font-weight: 600;
+}
+
+.cv-panel-reset-popover p,
+.cv-panel-reset-modal p {
+    margin: 4px 0 12px;
+    color: var(--text-muted);
+    font-size: var(--font-ui-small);
+}
+
+.cv-panel-reset-actions {
+    display: flex;
+    justify-content: flex-end;
     gap: 8px;
 }
 
 .cv-panel-color-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 6px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 108px), 1fr));
+    gap: 8px;
 }
 
 .cv-panel-color-item {
@@ -1115,14 +1179,6 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     align-items: center;
     gap: 5px;
     min-width: 0;
-}
-
-.cv-panel-summary-right {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    margin-left: auto;
-    margin-right: 6px;
 }
 
 .cv-panel-seg-group {
