@@ -805,24 +805,30 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     --theme-code: initial;
     --theme-code-bg: initial;
     --theme-font-text: initial;
+    --theme-font-size: initial;
+    --theme-heading-scale: initial;
+    --theme-code-size: initial;
     --theme-font-monospace: initial;
 
     display: grid;
     gap: 4px;
     padding: 8px var(--cv-panel-inset) 10px;
+    border-end-start-radius: calc(var(--radius-m) - 1px);
+    border-end-end-radius: calc(var(--radius-m) - 1px);
+    background: var(--background-primary);
     font-family: var(--theme-font-text, var(--font-default));
+    font-size: calc(var(--theme-font-size, 1rem) * 0.75);
 }
 
 .cv-panel-preview-heading {
     color: var(--theme-header, var(--h1-color, var(--text-normal)));
-    font-size: 16px;
+    font-size: calc(1.618em * var(--theme-heading-scale, 1));
     font-weight: 700;
     line-height: 1.15;
 }
 
 .cv-panel-preview-line {
     margin: 0;
-    font-size: var(--font-ui-smaller);
     line-height: 1.5;
     overflow-wrap: anywhere;
 }
@@ -841,13 +847,14 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     text-underline-offset: 2px;
 }
 
-.cv-panel-preview-line > code {
+.cv-panel-preset-preview .cv-panel-preview-line > code {
     padding: 1px 4px;
     border-radius: var(--radius-s);
     background: var(--theme-code-bg, var(--code-background));
+    box-shadow: none;
     color: var(--theme-code, var(--code-normal));
     font-family: var(--theme-font-monospace, var(--font-monospace));
-    font-size: inherit;
+    font-size: var(--theme-code-size, 0.875em);
 }
 
 .cv-panel-card {
