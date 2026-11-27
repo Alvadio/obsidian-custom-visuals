@@ -1,5 +1,6 @@
 import { App, ItemView, Modal, Plugin, PluginSettingTab, Setting, WorkspaceLeaf, setIcon } from "obsidian";
-import { createElement, type ReactPortal } from "react";
+import { LineHeightIcon, WidthIcon } from "@radix-ui/react-icons";
+import { createElement, type ReactNode, type ReactPortal } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { Select, SliderField, Switch } from "./ui/controls";
@@ -653,11 +654,12 @@ class CustomVisualsSidePanelView extends ItemView {
       unit: string,
       get: () => number,
       set: (v: number) => void,
-      def: number
+      def: number,
+      icon?: ReactNode
     ) => {
       const block = parent.createDiv({ cls: "cv-panel-slider-block" });
       mountControl(block, createElement(SliderField, {
-        label, min, max, step, unit,
+        label, min, max, step, unit, icon,
         initialValue: get(),
         defaultValue: def,
         onChange: (value: number) => {
@@ -674,7 +676,8 @@ class CustomVisualsSidePanelView extends ItemView {
       parent: HTMLElement,
       label: string,
       get: () => ThemedColor,
-      def: ThemedColor
+      def: ThemedColor,
+      icon?: string
     ) => {
       const item = parent.createDiv({ cls: "cv-panel-color-item" });
       const left = item.createDiv({ cls: "cv-panel-color-left" });
@@ -684,7 +687,11 @@ class CustomVisualsSidePanelView extends ItemView {
         attr: { value: get()[modeKey], "aria-label": `${label} color (${modeKey})` },
       });
       const dot = left.createSpan({ cls: "cv-panel-override-dot" });
-      left.createSpan({ cls: "cv-panel-color-name", text: label });
+      const name = left.createSpan({ cls: "cv-panel-color-name", attr: { title: label } });
+      if (icon) {
+        setIcon(name.createSpan({ cls: "cv-panel-label-icon", attr: { "aria-hidden": "true" } }), icon);
+      }
+      name.createSpan({ cls: "cv-panel-color-text", text: label });
 
       const resetBtn = item.createEl("button", {
         cls: "cv-panel-mini-reset",
@@ -724,13 +731,16 @@ class CustomVisualsSidePanelView extends ItemView {
     const createSection = (
       id: string,
       title: string,
+      icon: string,
       onReset: () => Promise<void>
     ): HTMLElement => {
       const section = container.createDiv({ cls: "cv-panel-section" });
       const details = section.createEl("details", { cls: "cv-panel-disclosure" });
       if (this.openSections[id]) details.open = true;
       const summary = details.createEl("summary");
-      summary.createSpan({ text: title });
+      const caption = summary.createSpan({ cls: "cv-panel-section-caption" });
+      setIcon(caption.createSpan({ cls: "cv-panel-label-icon", attr: { "aria-hidden": "true" } }), icon);
+      caption.createSpan({ text: title });
       const chevron = summary.createSpan({ cls: "cv-panel-section-chevron", attr: { "aria-hidden": "true" } });
       setIcon(chevron, "chevron-down");
 
@@ -801,7 +811,7 @@ class CustomVisualsSidePanelView extends ItemView {
     }
 
     // 1. Colors
-    const colorsBody = createSection("colors", "Colors", async () => {
+    const colorsBody = createSection("colors", "Colors", "palette", async () => {
       const fresh = cloneDefaults();
       s.overrideStrong[modeKey] = fresh.overrideStrong[modeKey];
       s.overrideEm[modeKey] = fresh.overrideEm[modeKey];
@@ -812,15 +822,15 @@ class CustomVisualsSidePanelView extends ItemView {
       await this.plugin.saveSettings(true);
     });
     const colorGrid = colorsBody.createDiv({ cls: "cv-panel-control-surface cv-panel-color-grid" });
-    addColorItem(colorGrid, "Bold", () => s.overrideStrong, d.overrideStrong);
-    addColorItem(colorGrid, "Italic", () => s.overrideEm, d.overrideEm);
+    addColorItem(colorGrid, "Bold", () => s.overrideStrong, d.overrideStrong, "bold");
+    addColorItem(colorGrid, "Italic", () => s.overrideEm, d.overrideEm, "italic");
     addColorItem(colorGrid, "Code", () => s.overrideCode, d.overrideCode);
     addColorItem(colorGrid, "Code BG", () => s.overrideCodeBg, d.overrideCodeBg);
-    addColorItem(colorGrid, "Links", () => s.overrideLink, d.overrideLink);
+    addColorItem(colorGrid, "Links", () => s.overrideLink, d.overrideLink, "link");
     addColorItem(colorGrid, "Headers", () => s.overrideHeader, d.overrideHeader);
 
     // 2. Typography
-    const typoBody = createSection("typography", "Typography", async () => {
+    const typoBody = createSection("typography", "Typography", "case-sensitive", async () => {
       s.overrideFontInterface = d.overrideFontInterface;
       s.overrideFontText = d.overrideFontText;
       s.overrideFontMonospace = d.overrideFontMonospace;
@@ -834,7 +844,7 @@ class CustomVisualsSidePanelView extends ItemView {
     addSliderRow(createControlGroup(typoBody, "Inline code"), "Code Size", 0.75, 1.1, 0.025, "em", () => s.overrideCodeSize, (v) => (s.overrideCodeSize = v), d.overrideCodeSize);
 
     // 3. Reading Layout
-    const layoutBody = createSection("layout", "Reading Layout", async () => {
+    const layoutBody = createSection("layout", "Reading Layout", "book-open", async () => {
       s.overrideFontSize = d.overrideFontSize;
       s.overrideLineHeight = d.overrideLineHeight;
       s.overrideLineWidth = d.overrideLineWidth;
@@ -853,8 +863,8 @@ class CustomVisualsSidePanelView extends ItemView {
     });
     const measure = createControlGroup(layoutBody, "Text and measure");
     addSliderRow(measure, "Body Font Size", 14, 24, 1, "px", () => s.overrideFontSize, (v) => (s.overrideFontSize = v), d.overrideFontSize);
-    addSliderRow(measure, "Line Height", 1.2, 2.2, 0.05, "", () => s.overrideLineHeight, (v) => (s.overrideLineHeight = v), d.overrideLineHeight);
-    addSliderRow(measure, "Column Width", 500, 1100, 20, "px", () => s.overrideLineWidth, (v) => (s.overrideLineWidth = v), d.overrideLineWidth);
+    addSliderRow(measure, "Line Height", 1.2, 2.2, 0.05, "", () => s.overrideLineHeight, (v) => (s.overrideLineHeight = v), d.overrideLineHeight, createElement(LineHeightIcon));
+    addSliderRow(measure, "Column Width", 500, 1100, 20, "px", () => s.overrideLineWidth, (v) => (s.overrideLineWidth = v), d.overrideLineWidth, createElement(WidthIcon));
     addSegmentedRow(
       measure,
       "Alignment",
@@ -895,7 +905,7 @@ class CustomVisualsSidePanelView extends ItemView {
     );
 
     // 4. Tables
-    const tablesBody = createSection("tables", "Tables", async () => {
+    const tablesBody = createSection("tables", "Tables", "table", async () => {
       const fresh = cloneDefaults();
       s.tableAlignStyle = fresh.tableAlignStyle;
       s.tableCellHalign = fresh.tableCellHalign;

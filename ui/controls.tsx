@@ -2,7 +2,7 @@ import { Button } from "@base-ui/react/button";
 import { Select as SelectPrimitive } from "@base-ui/react/select";
 import { Slider as SliderPrimitive } from "@base-ui/react/slider";
 import { Switch as SwitchPrimitive } from "@base-ui/react/switch";
-import { useState, type ComponentProps } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 
 // shadcn/ui Base UI recipes adapted to Obsidian's CSS variables and build.
 export function Select({
@@ -64,6 +64,7 @@ export function ResetButton({ className, children = "↺", ...props }: Component
 
 export function SliderField({
   label,
+  icon,
   min,
   max,
   step,
@@ -74,6 +75,7 @@ export function SliderField({
   onCommit,
 }: {
   label: string;
+  icon?: ReactNode;
   min: number;
   max: number;
   step: number;
@@ -95,7 +97,10 @@ export function SliderField({
   return (
     <>
       <div className="cv-panel-slider-head">
-        <span className="cv-panel-label">{label}</span>
+        <span className="cv-panel-label-wrap">
+          {icon && <span className="cv-panel-label-icon" aria-hidden="true">{icon}</span>}
+          <span className="cv-panel-label">{label}</span>
+        </span>
         <div className="cv-panel-slider-val">
           <span className="cv-panel-slider-value">{format(value)}</span>
           <ResetButton

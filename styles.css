@@ -984,6 +984,29 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     display: none;
 }
 
+.cv-panel-section-caption,
+.cv-panel-color-name {
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+    gap: 5px;
+}
+
+.cv-panel-section-caption {
+    gap: 8px;
+}
+
+.cv-panel-label-icon {
+    display: inline-flex;
+    flex: none;
+    color: var(--text-muted);
+}
+
+.cv-panel-label-icon > svg {
+    width: 14px;
+    height: 14px;
+}
+
 .cv-panel-section-chevron {
     display: flex;
     color: var(--text-muted);
@@ -1135,6 +1158,9 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
 .cv-panel-color-name {
     font-size: 11px;
     color: var(--text-normal);
+}
+
+.cv-panel-color-text {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
