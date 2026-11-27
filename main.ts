@@ -1,4 +1,4 @@
-import { App, ItemView, Modal, Plugin, PluginSettingTab, Setting, WorkspaceLeaf, setIcon } from "obsidian";
+import { App, ItemView, Modal, Notice, Plugin, PluginSettingTab, Setting, WorkspaceLeaf, setIcon } from "obsidian";
 import { LineHeightIcon, WidthIcon } from "@radix-ui/react-icons";
 import { createElement, type ReactNode, type ReactPortal } from "react";
 import { createPortal, flushSync } from "react-dom";
@@ -91,6 +91,7 @@ interface CustomVisualsSettings extends PresetValues {
   lightPalette: string;
   useOverrides: boolean;
   foldDuration: number;
+  customFonts: string[];
   savedPresets: Record<string, SavedPreset>;
   deletedPresets: string[];
   presetDrafts: Record<string, PresetPatch>;
@@ -155,6 +156,7 @@ const DEFAULT_SETTINGS: CustomVisualsSettings = {
   lightPalette: "cv-light-nordic",
   useOverrides: false,
   foldDuration: 180,
+  customFonts: [],
   savedPresets: {},
   deletedPresets: [],
   presetDrafts: {},
@@ -210,6 +212,46 @@ function getPresetPatch(values: PresetValues, baseline: PresetValues, mode: Colo
 
 const cloneDefaults = (): CustomVisualsSettings =>
   JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+
+function parseCustomFonts(raw: string): string[] {
+  const seen = new Set<string>();
+  const fonts: string[] = [];
+  for (const part of raw.split(/[,\n]/)) {
+    const clean = part.replace(/['";{}]/g, "").trim();
+    if (!clean) continue;
+    const key = clean.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    fonts.push(clean);
+  }
+  return fonts;
+}
+
+function sanitizePresetPatch(raw: unknown): PresetPatch {
+  if (!raw || typeof raw !== "object") return {};
+  const source = raw as Record<string, unknown>;
+  const patch: Record<string, unknown> = {};
+  for (const key of presetKeys) {
+    const val = source[key];
+    if (val === undefined) continue;
+    const def = DEFAULT_PRESET_VALUES[key];
+    if (typeof def === "object") {
+      if (val && typeof val === "object") {
+        const pair = val as Record<string, unknown>;
+        if (typeof pair.light === "string" && typeof pair.dark === "string") {
+          patch[key] = { light: pair.light, dark: pair.dark };
+        }
+      }
+    } else if (typeof def === "number") {
+      if (typeof val === "number" && Number.isFinite(val)) patch[key] = val;
+    } else if (typeof def === "boolean") {
+      if (typeof val === "boolean") patch[key] = val;
+    } else if (typeof val === "string") {
+      patch[key] = val;
+    }
+  }
+  return patch as PresetPatch;
+}
 
 const DARK_PALETTES: Record<string, string> = {
   "cv-dark-none": "Obsidian Default",
@@ -599,6 +641,81 @@ export default class CustomVisualsPlugin extends Plugin {
     await this.saveSettings();
   }
 
+  fontOptions(kind: "interface" | "text" | "mono"): Record<string, string> {
+    const base = kind === "interface" ? INTERFACE_FONTS : kind === "text" ? TEXT_FONTS : MONO_FONTS;
+    const existingLabels = new Set(Object.values(base).map((label) => label.toLowerCase()));
+    const options: Record<string, string> = { ...base };
+    for (const font of this.settings.customFonts) {
+      if (existingLabels.has(font.toLowerCase())) continue;
+      existingLabels.add(font.toLowerCase());
+      const stack = kind === "mono" ? `'${font}', ui-monospace, monospace` : `'${font}', sans-serif`;
+      options[stack] = font;
+    }
+    return options;
+  }
+
+  exportPresetsJson(): string {
+    return JSON.stringify(
+      { version: 1, presets: Object.values(this.settings.savedPresets) },
+      null,
+      2
+    );
+  }
+
+  async importPresetsJson(raw: string): Promise<number> {
+    const parsed: unknown = JSON.parse(raw);
+    const items = Array.isArray(parsed)
+      ? parsed
+      : parsed && typeof parsed === "object" && Array.isArray((parsed as Record<string, unknown>).presets)
+        ? (parsed as Record<string, unknown>).presets as unknown[]
+        : null;
+    if (!items) throw new Error("Invalid presets JSON format.");
+
+    let imported = 0;
+    const usedNames = {
+      light: new Set(Object.values(this.presetOptions("light")).map((n) => n.toLowerCase())),
+      dark: new Set(Object.values(this.presetOptions("dark")).map((n) => n.toLowerCase())),
+    };
+
+    for (const item of items) {
+      if (!item || typeof item !== "object") continue;
+      const entry = item as Record<string, unknown>;
+      const rawName = typeof entry.name === "string" ? entry.name.trim() : "";
+      const mode = entry.mode;
+      if (!rawName || (mode !== "light" && mode !== "dark")) continue;
+
+      const builtIns = mode === "dark" ? DARK_PALETTES : LIGHT_PALETTES;
+      const rawBase = typeof entry.base === "string" ? entry.base : "";
+      const baseValid =
+        Object.prototype.hasOwnProperty.call(builtIns, rawBase) ||
+        Object.prototype.hasOwnProperty.call(this.settings.savedPresets, rawBase);
+      const base = baseValid ? rawBase : obsidianPreset(mode);
+
+      let name = rawName;
+      let suffix = 2;
+      while (usedNames[mode].has(name.toLowerCase())) {
+        name = `${rawName} (${suffix++})`;
+      }
+      usedNames[mode].add(name.toLowerCase());
+
+      this.settings.savedPresets[`cv-custom-${crypto.randomUUID()}`] = {
+        name,
+        mode,
+        base,
+        values: sanitizePresetPatch(entry.values),
+      };
+      imported++;
+    }
+
+    if (imported > 0) await this.saveSettings();
+    return imported;
+  }
+
+  async restoreBuiltInPresets() {
+    this.settings.deletedPresets = [];
+    await this.saveSettings();
+  }
+
   async resetPresetLibrary() {
     Object.assign(this.settings, {
       savedPresets: {}, deletedPresets: [], presetDrafts: {}, presetEditors: {}, useOverrides: false,
@@ -616,6 +733,7 @@ export default class CustomVisualsPlugin extends Plugin {
       ...loaded,
       presetSelectionVersion: 2,
       foldDuration: loaded.foldDuration ?? overrideFoldDuration ?? DEFAULT_SETTINGS.foldDuration,
+      customFonts: Array.isArray(loaded.customFonts) ? parseCustomFonts(loaded.customFonts.join(",")) : [],
     };
     if (stored.presetSelectionVersion !== 2) {
       const presets: Record<string, SavedPreset & { values: LegacyTableAlignment }> = stored.savedPresets ?? {};
@@ -693,8 +811,8 @@ export default class CustomVisualsPlugin extends Plugin {
   }
 
   async resetAllSettings() {
-    const { savedPresets, deletedPresets } = this.settings;
-    this.settings = { ...cloneDefaults(), savedPresets, deletedPresets };
+    const { savedPresets, deletedPresets, customFonts } = this.settings;
+    this.settings = { ...cloneDefaults(), savedPresets, deletedPresets, customFonts };
     for (const mode of ["light", "dark"] as const) {
       const key = paletteKey(mode);
       if (!Object.prototype.hasOwnProperty.call(this.presetOptions(mode), this.settings[key])) this.settings[key] = obsidianPreset(mode);
@@ -1465,9 +1583,9 @@ class CustomVisualsSidePanelView extends ItemView {
       await this.plugin.saveSettings(true);
     });
     const fonts = createControlGroup(typoBody, "Fonts");
-    addSelectRow(fonts, "UI Font", INTERFACE_FONTS, () => s.overrideFontInterface, (v) => (s.overrideFontInterface = v), d.overrideFontInterface);
-    addSelectRow(fonts, "Text Font", TEXT_FONTS, () => s.overrideFontText, (v) => (s.overrideFontText = v), d.overrideFontText);
-    addSelectRow(fonts, "Mono Font", MONO_FONTS, () => s.overrideFontMonospace, (v) => (s.overrideFontMonospace = v), d.overrideFontMonospace);
+    addSelectRow(fonts, "UI Font", this.plugin.fontOptions("interface"), () => s.overrideFontInterface, (v) => (s.overrideFontInterface = v), d.overrideFontInterface);
+    addSelectRow(fonts, "Text Font", this.plugin.fontOptions("text"), () => s.overrideFontText, (v) => (s.overrideFontText = v), d.overrideFontText);
+    addSelectRow(fonts, "Mono Font", this.plugin.fontOptions("mono"), () => s.overrideFontMonospace, (v) => (s.overrideFontMonospace = v), d.overrideFontMonospace);
     addSliderRow(createControlGroup(typoBody, "Inline code"), "Code Size", 0.75, 1.1, 0.025, "em", () => s.overrideCodeSize, (v) => (s.overrideCodeSize = v), d.overrideCodeSize);
 
     // 3. Reading Layout
@@ -1774,6 +1892,81 @@ class CustomVisualsSettingTab extends PluginSettingTab {
           s.foldDuration = value;
           await this.plugin.saveSettings();
         });
+      });
+
+    new Setting(containerEl)
+      .setName("Additional local fonts")
+      .setDesc("Comma-separated font family names installed on your device to include in the sidebar font dropdowns.")
+      .addText((text) => {
+        text
+          .setPlaceholder("Atkinson Hyperlegible, Berkeley Mono")
+          .setValue(s.customFonts.join(", "));
+        text.inputEl.addEventListener("change", async () => {
+          s.customFonts = parseCustomFonts(text.getValue());
+          text.setValue(s.customFonts.join(", "));
+          await this.plugin.saveSettings();
+        });
+      });
+
+    new Setting(containerEl)
+      .setName("Import and export presets")
+      .setDesc("Share or back up your saved custom presets as JSON.")
+      .addButton((button) => {
+        button.setButtonText("Export").onClick(() => {
+          if (!Object.keys(s.savedPresets).length) {
+            new Notice("No saved presets to export.");
+            return;
+          }
+          const blob = new Blob([this.plugin.exportPresetsJson()], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const link = containerEl.ownerDocument.createElement("a");
+          link.href = url;
+          link.download = "custom-visuals-presets.json";
+          link.click();
+          URL.revokeObjectURL(url);
+        });
+      })
+      .addButton((button) => {
+        button.setButtonText("Import").onClick(() => {
+          const input = containerEl.ownerDocument.createElement("input");
+          input.type = "file";
+          input.accept = ".json,application/json";
+          input.addEventListener("change", async () => {
+            const file = input.files?.[0];
+            if (!file) return;
+            try {
+              const count = await this.plugin.importPresetsJson(await file.text());
+              if (count > 0) {
+                new Notice(`Imported ${count} preset${count === 1 ? "" : "s"}.`);
+                this.display();
+              } else {
+                new Notice("No valid presets found in the selected file.");
+              }
+            } catch (err) {
+              new Notice(err instanceof Error ? err.message : "Failed to import presets.");
+            }
+          });
+          input.click();
+        });
+      });
+
+    const deletedCount = s.deletedPresets.length;
+    new Setting(containerEl)
+      .setName("Restore built-in presets")
+      .setDesc(
+        deletedCount > 0
+          ? `Restore ${deletedCount} deleted built-in preset${deletedCount === 1 ? "" : "s"} without affecting your custom presets.`
+          : "All built-in presets are already available."
+      )
+      .addButton((button) => {
+        button
+          .setButtonText("Restore")
+          .setDisabled(deletedCount === 0)
+          .onClick(async () => {
+            await this.plugin.restoreBuiltInPresets();
+            new Notice("Built-in presets restored.");
+            this.display();
+          });
       });
 
     new Setting(containerEl)

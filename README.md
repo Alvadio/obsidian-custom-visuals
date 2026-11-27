@@ -10,7 +10,7 @@ Live sidebar studio for customizing Obsidian's colors, typography, reading layou
 - **Typography:** Choose separate **UI**, **Text**, and **Monospace** fonts plus inline **Code Size**.
 - **Reading Layout:** Fine-tune body font size, line height, readable column width, paragraph alignment, paragraph spacing, first-line indent, line padding, list/sublist spacing, heading spacing/scale, and link underline behavior.
 - **Tables:** Customize Reading view and Live Preview tables with cell horizontal/vertical alignment, toggleable header and first-column styling, zebra stripes, and row hover highlights.
-- **Fold Animation:** Configurable smooth reveal duration (`0–400ms`, `0` = off) in plugin settings.
+- **Fold Animation & Local Fonts:** Configure smooth reveal duration (`0–400ms`, `0` = off), add extra device-installed font names, export/import custom presets as JSON, or restore deleted built-in presets in plugin settings.
 
 ## Built-in Presets
 
