@@ -5,6 +5,7 @@ All notable changes to **Custom Visuals for Obsidian** are documented in this fi
 ## [1.1.3] - 2026-11-28
 
 - Updated the plugin description to meet Community Plugins directory requirements.
+- Moved the theme color probe’s static styling into CSS while preserving theme color previews.
 
 ## [1.1.2] - 2026-11-28
 

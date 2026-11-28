@@ -1212,6 +1212,11 @@ label.cv-modal-card-head {
     display: none;
 }
 
+.cv-theme-color-probe {
+    display: none;
+    color: var(--cv-theme-color-probe);
+}
+
 .cv-panel-preview-heading {
     color: var(--theme-header, var(--h1-color, var(--text-normal)));
     font-size: calc(1.618em * var(--theme-heading-scale, 1));

@@ -362,9 +362,8 @@ const INITIAL_PRESET_VALUES: Partial<Record<keyof PresetValues, string>> = {
 };
 
 function cssColorToHex(doc: Document, expr: string, fallback: string): string {
-  const probe = doc.body.createDiv();
-  probe.style.display = "none";
-  probe.style.color = expr;
+  const probe = doc.body.createDiv({ cls: "cv-theme-color-probe" });
+  probe.style.setProperty("--cv-theme-color-probe", expr);
   const resolved = (doc.defaultView ?? activeWindow).getComputedStyle(probe).color;
   probe.remove();
   const match = resolved.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)$/i);
