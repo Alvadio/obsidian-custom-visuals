@@ -61,7 +61,7 @@ export function Select({
         onChange(next);
       }}
     >
-      <SelectPrimitive.Trigger className="cv-ui-select" aria-label={label} title={options[value] ?? value} data-slot="select-trigger">
+      <SelectPrimitive.Trigger className="cv-ui-select" aria-label={label} data-slot="select-trigger">
         <span className="cv-ui-select-caption">
           <SelectPrimitive.Value className="cv-ui-select-value" data-muted={value === mutedValue || undefined}>
             {(current: string | null) => formatOptionLabel(current !== null ? (options[current] ?? current) : "")}
@@ -165,7 +165,6 @@ export function SliderField({
           <ResetButton
             className="cv-panel-mini-reset"
             data-default={value === defaultValue}
-            title={resetLabel}
             aria-label={resetLabel}
             onClick={() => {
               update(defaultValue);

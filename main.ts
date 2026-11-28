@@ -21,6 +21,7 @@ interface PresetValues {
   overrideCodeBg: ThemedColor;
   overrideLink: ThemedColor;
   overrideLinkHover: ThemedColor;
+  overrideLinkUnresolved: ThemedColor;
   overrideHeader: ThemedColor;
 
   // Typography
@@ -110,6 +111,7 @@ const DEFAULT_PRESET_VALUES: PresetValues = {
   overrideCodeBg: { light: "#E6EFF5", dark: "#282A36" },
   overrideLink: { light: "#0284C7", dark: "#FF79C6" },
   overrideLinkHover: { light: "#0369A1", dark: "#FF92D0" },
+  overrideLinkUnresolved: { light: "#5B8299", dark: "#BD93F9" },
   overrideHeader: { light: "#0F172A", dark: "#99C7D1" },
 
   overrideFontInterface: "initial",
@@ -166,7 +168,7 @@ const DEFAULT_SETTINGS: CustomVisualsSettings = {
 
 const presetKeys = Object.keys(DEFAULT_PRESET_VALUES) as (keyof PresetValues)[];
 const paletteKey = (mode: ColorMode) => mode === "dark" ? "darkPalette" : "lightPalette";
-const colorMode = (): ColorMode => document.body.classList.contains("theme-dark") ? "dark" : "light";
+const colorMode = (): ColorMode => activeDocument.body.classList.contains("theme-dark") ? "dark" : "light";
 const obsidianPreset = (mode: ColorMode) => `cv-${mode}-none`;
 
 const editedSuffix = "::edited";
@@ -211,7 +213,7 @@ function getPresetPatch(values: PresetValues, baseline: PresetValues, mode: Colo
 }
 
 const cloneDefaults = (): CustomVisualsSettings =>
-  JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+  structuredClone(DEFAULT_SETTINGS);
 
 function parseCustomFonts(raw: string): string[] {
   const seen = new Set<string>();
@@ -226,6 +228,14 @@ function parseCustomFonts(raw: string): string[] {
   }
   return fonts;
 }
+
+type StoredSettings = Partial<Omit<CustomVisualsSettings, "customFonts" | "savedPresets" | "presetDrafts" | "presetSelectionVersion">> & LegacyTableAlignment & {
+  overrideFoldDuration?: number;
+  presetSelectionVersion?: number;
+  customFonts?: unknown;
+  savedPresets?: Record<string, SavedPreset & { values: LegacyTableAlignment }>;
+  presetDrafts?: Record<string, PresetPatch & LegacyTableAlignment>;
+};
 
 function sanitizePresetPatch(raw: unknown): PresetPatch {
   if (!raw || typeof raw !== "object") return {};
@@ -250,7 +260,7 @@ function sanitizePresetPatch(raw: unknown): PresetPatch {
       patch[key] = val;
     }
   }
-  return patch as PresetPatch;
+  return patch;
 }
 
 const DARK_PALETTES: Record<string, string> = {
@@ -316,6 +326,7 @@ const PRESET_VARIABLES: [keyof PresetValues, string, string?][] = [
   ["overrideCodeBg", "code-bg"],
   ["overrideLink", "link"],
   ["overrideLinkHover", "link-hover"],
+  ["overrideLinkUnresolved", "link-unresolved"],
   ["overrideHeader", "header"],
   ["overrideFontInterface", "font-interface"],
   ["overrideFontText", "font-text"],
@@ -366,6 +377,9 @@ export default class CustomVisualsPlugin extends Plugin {
   private baseValues!: PresetValues;
   private presetBaseline!: PresetValues;
   private pendingSave = Promise.resolve();
+  private stylesReady = false;
+  private activeUnfoldObserver: MutationObserver | null = null;
+  private activeUnfoldTimer: number | null = null;
 
   async onload() {
     await this.loadSettings();
@@ -376,7 +390,7 @@ export default class CustomVisualsPlugin extends Plugin {
     );
 
     this.addRibbonIcon("swatch-book", "Open Custom Visuals panel", () => {
-      this.toggleSidePanel();
+      void this.toggleSidePanel();
     });
 
     this.addCommand({
@@ -390,7 +404,9 @@ export default class CustomVisualsPlugin extends Plugin {
     // Re-sync themed color overrides whenever Obsidian switches dark/light mode
     this.registerEvent(
       this.app.workspace.on("css-change", () => {
-        if (this.workingMode === colorMode()) {
+        if (!this.stylesReady && this.areThemeStylesLoaded()) {
+          this.openPreset(colorMode());
+        } else if (this.workingMode === colorMode()) {
           this.rememberDraft();
           this.openPreset(colorMode());
         }
@@ -399,10 +415,58 @@ export default class CustomVisualsPlugin extends Plugin {
       })
     );
 
+    this.app.workspace.onLayoutReady(() => {
+      if (this.stylesReady || !this.areThemeStylesLoaded()) return;
+      this.openPreset(colorMode());
+      this.applySettings();
+      this.refreshOpenPanel();
+    });
+
+    // Reveal animation in Edit mode only for lines added right after clicking a collapsed fold trigger
+    this.registerDomEvent(this.app.workspace.containerEl, "pointerdown", (event) => {
+      if (this.settings.foldDuration <= 0 || !event.target || !("closest" in event.target)) return;
+      const trigger = (event.target as Element).closest(".cm-content .collapse-indicator.is-collapsed, .cm-content .cm-foldPlaceholder");
+      const cmContent = trigger?.closest(".cm-content");
+      const win = cmContent?.ownerDocument.defaultView;
+      if (!cmContent || !win || win.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+      this.stopUnfoldObserver();
+      let scheduledCleanup = false;
+      const observer = new MutationObserver((mutations) => {
+        let addedAny = false;
+        for (const mutation of mutations) {
+          for (const node of Array.from(mutation.addedNodes)) {
+            if (!node.instanceOf(HTMLElement) || !node.classList.contains("cm-line")) continue;
+            node.classList.add("cv-unfold-line");
+            node.addEventListener("animationend", () => node.classList.remove("cv-unfold-line"), { once: true });
+            win.setTimeout(() => node.classList.remove("cv-unfold-line"), this.settings.foldDuration + 100);
+            addedAny = true;
+          }
+        }
+        if (addedAny && !scheduledCleanup) {
+          scheduledCleanup = true;
+          win.requestAnimationFrame(() => this.stopUnfoldObserver());
+        }
+      });
+      this.activeUnfoldObserver = observer;
+      observer.observe(cmContent, { childList: true });
+      this.activeUnfoldTimer = win.setTimeout(() => this.stopUnfoldObserver(), 500);
+    }, true);
+
     this.applySettings();
   }
 
+  private stopUnfoldObserver() {
+    this.activeUnfoldObserver?.disconnect();
+    this.activeUnfoldObserver = null;
+    if (this.activeUnfoldTimer !== null) {
+      window.clearTimeout(this.activeUnfoldTimer);
+      this.activeUnfoldTimer = null;
+    }
+  }
+
   onunload() {
+    this.stopUnfoldObserver();
     this.clearBodyState();
   }
 
@@ -420,7 +484,7 @@ export default class CustomVisualsPlugin extends Plugin {
       leaf = rightLeaf;
     }
 
-    workspace.revealLeaf(leaf);
+    await workspace.revealLeaf(leaf);
   }
 
   async toggleSidePanel() {
@@ -429,7 +493,7 @@ export default class CustomVisualsPlugin extends Plugin {
       const leaf = existing[0];
       const rightSplit = this.app.workspace.rightSplit;
       if (rightSplit && rightSplit.collapsed) {
-        this.app.workspace.revealLeaf(leaf);
+        await this.app.workspace.revealLeaf(leaf);
       } else {
         leaf.detach();
       }
@@ -453,7 +517,7 @@ export default class CustomVisualsPlugin extends Plugin {
   }
 
   toggleColorScheme() {
-    const next: ColorMode = document.body.classList.contains("theme-dark") ? "light" : "dark";
+    const next: ColorMode = colorMode() === "dark" ? "light" : "dark";
     this.setColorScheme(next);
   }
 
@@ -469,18 +533,18 @@ export default class CustomVisualsPlugin extends Plugin {
     const { savedPresets, deletedPresets, presetDrafts } = this.settings;
     const builtIns = mode === "dark" ? DARK_PALETTES : LIGHT_PALETTES;
     const defaultId = obsidianPreset(mode);
-    const custom = Object.entries(savedPresets)
+    const custom: [string, string][] = Object.entries(savedPresets)
       .filter(([, preset]) => preset.mode === mode)
       .reverse()
-      .map(([id, preset]) => [id, preset.name]);
-    const preinstalled = Object.entries(builtIns)
+      .map(([id, preset]): [string, string] => [id, preset.name]);
+    const preinstalled: [string, string][] = Object.entries(builtIns)
       .filter(([id]) => id !== defaultId && !deletedPresets.includes(id) && !savedPresets[id]);
-    const defaultEntry = [defaultId, builtIns[defaultId]];
-    const clean = Object.fromEntries([defaultEntry, ...custom, ...preinstalled]);
-    const edited = Object.entries(presetDrafts)
+    const defaultEntry: [string, string] = [defaultId, builtIns[defaultId]];
+    const clean: Record<string, string> = Object.fromEntries([defaultEntry, ...custom, ...preinstalled]);
+    const edited: [string, string][] = Object.entries(presetDrafts)
       .reverse()
       .filter(([id, draft]) => clean[id] && Object.keys(draft).length > 0)
-      .map(([id]) => [editedPreset(id), `${clean[id]} (edited)`]);
+      .map(([id]): [string, string] => [editedPreset(id), `${clean[id]} (edited)`]);
     return Object.fromEntries([defaultEntry, ...edited, ...custom, ...preinstalled]);
   }
 
@@ -492,7 +556,7 @@ export default class CustomVisualsPlugin extends Plugin {
   private factoryValues(id: string, mode: ColorMode): PresetValues {
     const values: PresetValues = structuredClone(DEFAULT_PRESET_VALUES);
     if (id === obsidianPreset(mode)) return values;
-    const probe = document.body.createDiv({ cls: `cv-panel-preset-preview cv-preset-probe ${id}` });
+    const probe = activeDocument.body.createDiv({ cls: `cv-panel-preset-preview cv-preset-probe ${id}` });
     const style = getComputedStyle(probe);
     for (const [key, token] of PRESET_VARIABLES) {
       const value = style.getPropertyValue(`--theme-${token}`).trim();
@@ -510,8 +574,22 @@ export default class CustomVisualsPlugin extends Plugin {
     return values;
   }
 
+  private areThemeStylesLoaded(): boolean {
+    const probe = activeDocument.body.createDiv({ cls: "cv-panel-preset-preview cv-preset-probe cv-dark-dracula" });
+    const loaded = Boolean(getComputedStyle(probe).getPropertyValue("--theme-strong").trim());
+    probe.remove();
+    return loaded;
+  }
+
+  ensureThemeBaseline() {
+    if (this.stylesReady || !this.areThemeStylesLoaded()) return;
+    this.openPreset(colorMode());
+    this.applySettings();
+  }
+
   private openPreset(mode: ColorMode) {
     const id = this.settings[paletteKey(mode)];
+    this.stylesReady = this.areThemeStylesLoaded();
     this.baseValues = this.factoryValues(this.basePreset(id), mode);
     const original = originalPreset(id);
     this.presetBaseline = { ...this.baseValues, ...structuredClone(this.settings.savedPresets[original]?.values ?? {}) };
@@ -761,24 +839,34 @@ export default class CustomVisualsPlugin extends Plugin {
   }
 
   async loadSettings() {
-    const { overrideFoldDuration, ...stored } = (await this.loadData()) ?? {};
+    const rawData: unknown = await this.loadData();
+    const { overrideFoldDuration, ...stored }: StoredSettings =
+      rawData && typeof rawData === "object" ? rawData : {};
     const loaded = stored.presetSelectionVersion === 2 ? stored : migrateTableAlignment(stored);
     this.settings = {
       ...cloneDefaults(),
       ...loaded,
       presetSelectionVersion: 2,
       foldDuration: loaded.foldDuration ?? overrideFoldDuration ?? DEFAULT_SETTINGS.foldDuration,
-      customFonts: Array.isArray(loaded.customFonts) ? parseCustomFonts(loaded.customFonts.join(",")) : [],
+      customFonts: Array.isArray(loaded.customFonts)
+        ? parseCustomFonts(loaded.customFonts.filter((font): font is string => typeof font === "string").join(","))
+        : [],
     };
     if (stored.presetSelectionVersion !== 2) {
       const presets: Record<string, SavedPreset & { values: LegacyTableAlignment }> = stored.savedPresets ?? {};
       const drafts: Record<string, PresetPatch & LegacyTableAlignment> = stored.presetDrafts ?? {};
-      this.settings.savedPresets = Object.fromEntries(Object.entries(presets).map(([id, preset]) => [
-        id, { ...preset, values: migrateTableAlignment(preset.values) },
-      ]));
-      this.settings.presetDrafts = Object.fromEntries(Object.entries(drafts).map(([id, draft]) => [
-        id, migrateTableAlignment(draft, presets[id]?.values),
-      ]).filter(([, draft]) => Object.keys(draft).length > 0));
+      this.settings.savedPresets = Object.fromEntries(
+        Object.entries(presets).map(([id, preset]): [string, SavedPreset] => [
+          id, { ...preset, values: migrateTableAlignment(preset.values) },
+        ])
+      );
+      this.settings.presetDrafts = Object.fromEntries(
+        Object.entries(drafts)
+          .map(([id, draft]): [string, PresetPatch] => [
+            id, migrateTableAlignment(draft, presets[id]?.values),
+          ])
+          .filter(([, draft]) => Object.keys(draft).length > 0)
+      );
     }
     for (const mode of ["light", "dark"] as const) {
       const key = paletteKey(mode);
@@ -816,7 +904,9 @@ export default class CustomVisualsPlugin extends Plugin {
         }
         continue;
       }
-      const legacy = Object.fromEntries(Object.entries(loaded).filter(([, value]) => value !== "initial"));
+      const legacy = sanitizePresetPatch(
+        Object.fromEntries(Object.entries(loaded).filter(([, value]) => value !== "initial"))
+      );
       const base = this.factoryValues(this.settings[key], mode);
       const patch = getPresetPatch({ ...base, ...legacy }, base, mode);
       if (this.settings.useOverrides) {
@@ -857,7 +947,7 @@ export default class CustomVisualsPlugin extends Plugin {
   }
 
   private clearBodyState() {
-    const body = document.body;
+    const body = activeDocument.body;
     Array.from(body.classList)
       .filter((cls) => cls.startsWith("cv-"))
       .forEach((cls) => body.classList.remove(cls));
@@ -871,7 +961,7 @@ export default class CustomVisualsPlugin extends Plugin {
   applySettings() {
     this.clearBodyState();
 
-    const body = document.body;
+    const body = activeDocument.body;
     const s = this.settings;
     const mode = colorMode();
     if (this.workingMode !== mode) {
@@ -922,6 +1012,7 @@ const SIDEBAR_SETTING_ICONS: Record<string, string> = {
   "Code Background": "paint-bucket",
   Links: "link",
   "Link Hover": "link-2",
+  "Unresolved Links": "unlink",
   Headers: "heading",
   "UI Font": "monitor",
   "Text Font": "book-open",
@@ -1020,18 +1111,23 @@ class CustomVisualsSidePanelView extends ItemView {
     }
   }
 
-  private revealLastSection(section: HTMLElement, stickyHeader: HTMLElement) {
+  private revealElement(target: HTMLElement, stickyHeader: HTMLElement) {
     this.stopSectionReveal?.();
     const pane = this.contentEl;
     const view = pane.ownerDocument.defaultView;
     if (!view) return;
 
     const bottomPadding = Number.parseFloat(view.getComputedStyle(pane).paddingBlockEnd) || 0;
+    const parentSummary = target.closest(".cv-panel-disclosure")?.firstElementChild;
     const reveal = () => {
-      const bounds = section.getBoundingClientRect();
+      const bounds = target.getBoundingClientRect();
       const visibleBottom = pane.getBoundingClientRect().top + pane.clientTop + pane.clientHeight - bottomPadding;
-      const spaceAboveSection = bounds.top - stickyHeader.getBoundingClientRect().bottom;
-      const shift = Math.min(bounds.bottom - visibleBottom, spaceAboveSection);
+      let visibleTop = stickyHeader.getBoundingClientRect().bottom;
+      if (parentSummary?.matches("summary") && !target.contains(parentSummary)) {
+        visibleTop = Math.max(visibleTop, parentSummary.getBoundingClientRect().bottom);
+      }
+      const spaceAbove = bounds.top - visibleTop;
+      const shift = Math.min(bounds.bottom - visibleBottom, spaceAbove);
       if (shift > 0) pane.scrollTop += shift;
     };
 
@@ -1043,7 +1139,7 @@ class CustomVisualsSidePanelView extends ItemView {
       reveal();
       this.stopSectionReveal?.();
     }, this.plugin.settings.foldDuration + 50);
-    observer.observe(section);
+    observer.observe(target);
     this.stopSectionReveal = () => {
       observer.disconnect();
       view.clearTimeout(timeout);
@@ -1084,10 +1180,11 @@ class CustomVisualsSidePanelView extends ItemView {
       container.scrollTop = scrollTop;
     };
 
+    this.plugin.ensureThemeBaseline();
     const s = this.plugin.settings;
     container.style.setProperty("--cv-fold-duration", `${s.foldDuration}ms`);
     const d = this.plugin.currentBaseline();
-    const isDark = document.body.classList.contains("theme-dark");
+    const isDark = activeDocument.body.classList.contains("theme-dark");
     const modeKey = isDark ? "dark" : "light";
     const selectedPreset = s[paletteKey(modeKey)];
     if (selectedPreset !== this.renderedPreset) {
@@ -1114,7 +1211,6 @@ class CustomVisualsSidePanelView extends ItemView {
         attr: {
           type: "button",
           "aria-label": active ? `${label} mode` : `Switch to ${label.toLowerCase()} mode`,
-          title: active ? `${label} mode` : `Switch to ${label.toLowerCase()} mode`,
           "aria-pressed": String(active),
         },
       });
@@ -1128,7 +1224,6 @@ class CustomVisualsSidePanelView extends ItemView {
       cls: "cv-panel-icon-btn",
       attr: {
         type: "button",
-        title: "Reset all settings to defaults",
         "aria-label": "Reset all settings to defaults",
       },
     });
@@ -1152,10 +1247,12 @@ class CustomVisualsSidePanelView extends ItemView {
         text: "Reset all",
         attr: { type: "button" },
       });
-      confirm.addEventListener("click", async () => {
+      confirm.addEventListener("click", () => {
         close();
-        await this.plugin.resetAllSettings();
-        container.querySelector<HTMLButtonElement>(".cv-panel-icon-btn")?.focus({ preventScroll: true });
+        void (async () => {
+          await this.plugin.resetAllSettings();
+          container.querySelector<HTMLButtonElement>(".cv-panel-icon-btn")?.focus({ preventScroll: true });
+        })();
       });
       return cancel;
     };
@@ -1217,6 +1314,8 @@ class CustomVisualsSidePanelView extends ItemView {
         onCheckedChange: (enabled: boolean) => {
           toggle.set(enabled);
           sync(enabled);
+          if (enabled) this.revealElement(group, stickyPreset);
+          else this.stopSectionReveal?.();
           void this.plugin.saveSettings(false);
         },
       }));
@@ -1293,17 +1392,17 @@ class CustomVisualsSidePanelView extends ItemView {
       for (const opt of options) {
         const btn = group.createEl("button", {
           cls: "cv-panel-seg-btn",
-          attr: { title: opt.label, "aria-label": opt.label, type: "button" },
+          attr: { "aria-label": opt.label, type: "button" },
         });
         if (opt.icon) {
           setIcon(btn, opt.icon);
         } else {
           btn.setText(opt.text ?? opt.label);
         }
-        btn.addEventListener("click", async () => {
+        btn.addEventListener("click", () => {
           set(opt.value);
           syncUI();
-          await this.plugin.saveSettings(false);
+          void this.plugin.saveSettings(false);
         });
         buttons.push({ val: opt.value, el: btn });
       }
@@ -1330,22 +1429,24 @@ class CustomVisualsSidePanelView extends ItemView {
         label,
         cardIcon: fullCard ? "sliders-horizontal" : undefined,
         defaultChecked: get(),
-        onCheckedChange: async (next: boolean) => {
+        onCheckedChange: (next: boolean) => {
           const revision = ++toggleRevision;
           set(next);
-          await this.plugin.saveSettings(false);
-          if (fullCard) {
-            // Let the switch finish moving before replacing it with the refreshed controls.
-            await Promise.allSettled(host.getAnimations({ subtree: true }).map((animation) => animation.finished));
-            if (revision !== toggleRevision || !container.contains(row)) return;
-            const hadFocus = row.contains(row.ownerDocument.activeElement);
-            this.render();
-            if (hadFocus) {
-              const replacement = Array.from(container.querySelectorAll<HTMLElement>('[role="switch"]'))
-                .find((el) => el.getAttribute("aria-label") === label);
-              replacement?.focus({ preventScroll: true });
+          void (async () => {
+            await this.plugin.saveSettings(false);
+            if (fullCard) {
+              // Let the switch finish moving before replacing it with the refreshed controls.
+              await Promise.allSettled(host.getAnimations({ subtree: true }).map((animation) => animation.finished));
+              if (revision !== toggleRevision || !container.contains(row)) return;
+              const hadFocus = row.contains(row.ownerDocument.activeElement);
+              this.render();
+              if (hadFocus) {
+                const replacement = Array.from(container.querySelectorAll<HTMLElement>('[role="switch"]'))
+                  .find((el) => el.getAttribute("aria-label") === label);
+                replacement?.focus({ preventScroll: true });
+              }
             }
-          }
+          })();
         },
       }));
     };
@@ -1401,8 +1502,7 @@ class CustomVisualsSidePanelView extends ItemView {
         cls: "cv-panel-mini-reset",
         text: "↺",
         attr: {
-          title: `Reset to ${def[modeKey]}`,
-          "aria-label": `Reset ${label} color`,
+          "aria-label": `Reset ${label} color to ${def[modeKey]}`,
           type: "button",
         },
       });
@@ -1420,15 +1520,15 @@ class CustomVisualsSidePanelView extends ItemView {
         this.plugin.applySettings();
       });
 
-      input.addEventListener("change", async () => {
-        await this.plugin.saveSettings(false);
+      input.addEventListener("change", () => {
+        void this.plugin.saveSettings(false);
       });
 
-      resetBtn.addEventListener("click", async () => {
+      resetBtn.addEventListener("click", () => {
         get()[modeKey] = def[modeKey];
         input.value = def[modeKey];
         syncDot();
-        await this.plugin.saveSettings(false);
+        void this.plugin.saveSettings(false);
       });
     };
 
@@ -1452,19 +1552,21 @@ class CustomVisualsSidePanelView extends ItemView {
       const resetLabel = `Reset ${title} section`;
       const resetBtn = summary.createEl("button", {
         cls: "cv-panel-mini-reset cv-panel-section-reset",
-        attr: { type: "button", title: resetLabel, "aria-label": resetLabel },
+        attr: { type: "button", "aria-label": resetLabel },
       });
       setIcon(resetBtn, "rotate-ccw");
-      resetBtn.addEventListener("click", async (event) => {
+      resetBtn.addEventListener("click", (event) => {
         event.preventDefault();
         event.stopPropagation();
         const restoreFocus = container.ownerDocument.activeElement === resetBtn;
-        await onReset();
-        if (restoreFocus) {
-          const replacement = Array.from(container.querySelectorAll<HTMLButtonElement>(".cv-panel-section-reset"))
-            .find((button) => button.getAttribute("aria-label") === resetLabel);
-          replacement?.focus({ preventScroll: true });
-        }
+        void (async () => {
+          await onReset();
+          if (restoreFocus) {
+            const replacement = Array.from(container.querySelectorAll<HTMLButtonElement>(".cv-panel-section-reset"))
+              .find((button) => button.getAttribute("aria-label") === resetLabel);
+            replacement?.focus({ preventScroll: true });
+          }
+        })();
       });
 
       details.addEventListener("toggle", () => {
@@ -1473,9 +1575,8 @@ class CustomVisualsSidePanelView extends ItemView {
         this.openSections[id] = details.open;
         section.toggleAttribute("data-open", details.open);
         if (wasOpen !== details.open) this.plugin.saveEditorSections(this.openSections);
-        if (section !== container.lastElementChild) return;
         if (!details.open) this.stopSectionReveal?.();
-        else if (!wasOpen) this.revealLastSection(section, stickyPreset);
+        else if (!wasOpen) this.revealElement(section, stickyPreset);
       });
       return details.createDiv({ cls: "cv-panel-section-body" });
     };
@@ -1540,14 +1641,14 @@ class CustomVisualsSidePanelView extends ItemView {
     selection.createSpan({ cls: "cv-panel-preset-status", attr: { role: "status" } });
     const createPreset = selection.createEl("button", {
       cls: "cv-panel-mini-reset",
-      attr: { type: "button", "aria-label": "New preset", title: "New preset" },
+      attr: { type: "button", "aria-label": "New preset" },
     });
     setIcon(createPreset, "plus");
     createPreset.addEventListener("click", () => new PresetNameModal(this.plugin, modeKey).open());
 
     const savePreset = selection.createEl("button", {
       cls: "cv-panel-mini-reset cv-panel-preset-save",
-      attr: { type: "button", "aria-label": "Save preset", title: "Save preset", hidden: "" },
+      attr: { type: "button", "aria-label": "Save preset", hidden: "" },
     });
     setIcon(savePreset, "save");
     savePreset.addEventListener("click", () => new PresetNameModal(this.plugin, modeKey, s[paletteKey(modeKey)]).open());
@@ -1556,8 +1657,7 @@ class CustomVisualsSidePanelView extends ItemView {
     setIcon(remove, "trash-2");
     const updateDeleteButton = (id: string, name: string) => {
       remove.hidden = id === obsidianPreset(modeKey);
-      remove.title = `Delete ${name}`;
-      remove.setAttribute("aria-label", remove.title);
+      remove.setAttribute("aria-label", `Delete ${name}`);
     };
     updateDeleteButton(selectedPreset, initialOptions[selectedPreset]);
     remove.addEventListener("click", () => {
@@ -1603,6 +1703,7 @@ class CustomVisualsSidePanelView extends ItemView {
       s.overrideCodeBg[modeKey] = d.overrideCodeBg[modeKey];
       s.overrideLink[modeKey] = d.overrideLink[modeKey];
       s.overrideLinkHover[modeKey] = d.overrideLinkHover[modeKey];
+      s.overrideLinkUnresolved[modeKey] = d.overrideLinkUnresolved[modeKey];
       s.overrideHeader[modeKey] = d.overrideHeader[modeKey];
       await this.plugin.saveSettings(true);
     });
@@ -1613,6 +1714,7 @@ class CustomVisualsSidePanelView extends ItemView {
     addColorItem(colorGrid, "Code Background", () => s.overrideCodeBg, d.overrideCodeBg);
     addColorItem(colorGrid, "Links", () => s.overrideLink, d.overrideLink);
     addColorItem(colorGrid, "Link Hover", () => s.overrideLinkHover, d.overrideLinkHover);
+    addColorItem(colorGrid, "Unresolved Links", () => s.overrideLinkUnresolved, d.overrideLinkUnresolved);
     addColorItem(colorGrid, "Headers", () => s.overrideHeader, d.overrideHeader);
 
     // 2. Typography
@@ -1620,20 +1722,40 @@ class CustomVisualsSidePanelView extends ItemView {
       s.overrideFontInterface = d.overrideFontInterface;
       s.overrideFontText = d.overrideFontText;
       s.overrideFontMonospace = d.overrideFontMonospace;
+      s.overrideFontSize = d.overrideFontSize;
+      s.overrideHeadingScale = d.overrideHeadingScale;
       s.overrideCodeSize = d.overrideCodeSize;
+      s.overrideLinkStyle = d.overrideLinkStyle;
       await this.plugin.saveSettings(true);
     });
     const fonts = createControlGroup(typoBody, "Fonts");
     addSelectRow(fonts, "UI Font", this.plugin.fontOptions("interface"), () => s.overrideFontInterface, (v) => (s.overrideFontInterface = v), d.overrideFontInterface);
     addSelectRow(fonts, "Text Font", this.plugin.fontOptions("text"), () => s.overrideFontText, (v) => (s.overrideFontText = v), d.overrideFontText);
     addSelectRow(fonts, "Mono Font", this.plugin.fontOptions("mono"), () => s.overrideFontMonospace, (v) => (s.overrideFontMonospace = v), d.overrideFontMonospace);
-    addSliderRow(createControlGroup(typoBody, "Inline code"), "Code Size", 0.75, 1.1, 0.025, "em", () => s.overrideCodeSize, (v) => (s.overrideCodeSize = v), d.overrideCodeSize);
+    const scale = createControlGroup(typoBody, "Size & Scale");
+    addSliderRow(scale, "Body Font Size", 14, 24, 1, "px", () => s.overrideFontSize, (v) => (s.overrideFontSize = v), d.overrideFontSize);
+    addSliderRow(scale, "Heading Scale", 0.8, 1.4, 0.05, "x", () => s.overrideHeadingScale, (v) => (s.overrideHeadingScale = v), d.overrideHeadingScale);
+    addSliderRow(scale, "Code Size", 0.75, 1.1, 0.025, "em", () => s.overrideCodeSize, (v) => (s.overrideCodeSize = v), d.overrideCodeSize);
+    const linksGroup = createControlGroup(typoBody, "Links");
+    addSelectRow(
+      linksGroup,
+      "Link Underline",
+      {
+        "cv-link-theme": "Theme Default",
+        "cv-link-none": "Never",
+        "cv-link-hover": "On Hover",
+        "cv-link-always": "Always",
+      },
+      () => s.overrideLinkStyle,
+      (v) => (s.overrideLinkStyle = v),
+      d.overrideLinkStyle
+    );
 
     // 3. Reading Layout
     const layoutBody = createSection("layout", "Reading Layout", "book-open", async () => {
-      s.overrideFontSize = d.overrideFontSize;
       s.overrideLineHeight = d.overrideLineHeight;
       s.overrideLineWidth = d.overrideLineWidth;
+      s.overrideTextAlign = d.overrideTextAlign;
       s.overridePSpacing = d.overridePSpacing;
       s.overrideIndent = d.overrideIndent;
       s.overrideLinePadTop = d.overrideLinePadTop;
@@ -1641,13 +1763,9 @@ class CustomVisualsSidePanelView extends ItemView {
       s.overrideListSpacing = d.overrideListSpacing;
       s.overrideSublistSpacing = d.overrideSublistSpacing;
       s.overrideHeadingSpacing = d.overrideHeadingSpacing;
-      s.overrideHeadingScale = d.overrideHeadingScale;
-      s.overrideTextAlign = d.overrideTextAlign;
-      s.overrideLinkStyle = d.overrideLinkStyle;
       await this.plugin.saveSettings(true);
     });
-    const measure = createControlGroup(layoutBody, "Text and measure");
-    addSliderRow(measure, "Body Font Size", 14, 24, 1, "px", () => s.overrideFontSize, (v) => (s.overrideFontSize = v), d.overrideFontSize);
+    const measure = createControlGroup(layoutBody, "Page & Measure");
     addSliderRow(measure, "Line Height", 1.2, 2.2, 0.05, "", () => s.overrideLineHeight, (v) => (s.overrideLineHeight = v), d.overrideLineHeight, createElement(LineHeightIcon));
     addSliderRow(measure, "Column Width", 500, 1100, 20, "px", () => s.overrideLineWidth, (v) => (s.overrideLineWidth = v), d.overrideLineWidth, createElement(WidthIcon));
     addSegmentedRow(
@@ -1672,21 +1790,6 @@ class CustomVisualsSidePanelView extends ItemView {
     addSliderRow(lists, "Sublist Spacing", 0, 0.6, 0.025, "em", () => s.overrideSublistSpacing, (v) => (s.overrideSublistSpacing = v), d.overrideSublistSpacing);
     const headings = createControlGroup(layoutBody, "Headings");
     addSliderRow(headings, "Heading Top Space", 0.5, 4, 0.25, "rem", () => s.overrideHeadingSpacing, (v) => (s.overrideHeadingSpacing = v), d.overrideHeadingSpacing);
-    addSliderRow(headings, "Heading Scale", 0.8, 1.4, 0.05, "x", () => s.overrideHeadingScale, (v) => (s.overrideHeadingScale = v), d.overrideHeadingScale);
-    const display = createControlGroup(layoutBody, "Display");
-    addSelectRow(
-      display,
-      "Link Underline",
-      {
-        "cv-link-theme": "Theme Default",
-        "cv-link-none": "Never",
-        "cv-link-hover": "On Hover",
-        "cv-link-always": "Always",
-      },
-      () => s.overrideLinkStyle,
-      (v) => (s.overrideLinkStyle = v),
-      d.overrideLinkStyle
-    );
 
     // 4. Tables
     const tablesBody = createSection("tables", "Tables", "table", async () => {
@@ -1787,7 +1890,7 @@ class CustomVisualsSidePanelView extends ItemView {
     addSelectRow(
       firstColumn,
       "Weight",
-      { "400": "Normal (400)", "500": "Medium (500)", "600": "Semibold (600)", "700": "Bold (700)" },
+      { "400": "Normal", "500": "Medium", "600": "Semibold", "700": "Bold" },
       () => s.overrideTableFirstcolWeight,
       (v) => (s.overrideTableFirstcolWeight = v),
       d.overrideTableFirstcolWeight
@@ -1856,36 +1959,40 @@ class PresetNameModal extends Modal {
         cls: "mod-cta cv-modal-btn",
         attr: { type: "button", "aria-label": `Update “${targetName}”` },
       });
-      updateButton.addEventListener("click", async () => {
+      updateButton.addEventListener("click", () => {
         if (updateButton) updateButton.disabled = true;
-        try {
-          if (await this.plugin.updatePreset(this.mode, source)) {
-            new Notice(`Updated “${targetName}”.`);
-            this.close();
-          } else {
-            new Notice("The selected preset is no longer available.");
+        void (async () => {
+          try {
+            if (await this.plugin.updatePreset(this.mode, source)) {
+              new Notice(`Updated “${targetName}”.`);
+              this.close();
+            } else {
+              new Notice("The selected preset is no longer available.");
+            }
+          } finally {
+            if (updateButton) updateButton.disabled = false;
           }
-        } finally {
-          if (updateButton) updateButton.disabled = false;
-        }
+        })();
       });
     }
     const form = this.contentEl.createEl("form", { cls: "cv-preset-name-form", attr: { novalidate: "" } });
     const card = form.createDiv({ cls: "cv-modal-card cv-preset-new-card" });
+    const inputId = `cv-preset-name-${crypto.randomUUID()}`;
+    const errorId = `${inputId}-error`;
     if (canOverwrite) {
-      const head = card.createDiv({ cls: "cv-modal-card-head" });
+      const head = card.createEl("label", { cls: "cv-modal-card-head", attr: { for: inputId } });
       const plusIcon = head.createSpan({ cls: "cv-panel-label-icon", attr: { "aria-hidden": "true" } });
       setIcon(plusIcon, "plus");
       head.createSpan({ cls: "cv-modal-card-title", text: "Save as new preset" });
     }
     const field = card.createDiv({ cls: "cv-modal-field" });
-    const inputId = `cv-preset-name-${crypto.randomUUID()}`;
-    const errorId = `${inputId}-error`;
-    field.createEl("label", {
-      cls: "cv-modal-field-label",
-      text: canOverwrite ? "New preset name" : "Preset name",
-      attr: { for: inputId },
-    });
+    if (!canOverwrite) {
+      field.createEl("label", {
+        cls: "cv-modal-field-label",
+        text: "Preset name",
+        attr: { for: inputId },
+      });
+    }
     const inputParent = canOverwrite ? field.createDiv({ cls: "cv-modal-input-row" }) : field;
     const input = inputParent.createEl("input", {
       type: "text",
@@ -1942,7 +2049,7 @@ class PresetNameModal extends Modal {
         attr: { type: "submit" },
       });
     }
-    form.addEventListener("submit", async (event) => {
+    form.addEventListener("submit", (event) => {
       event.preventDefault();
       const name = input.value.trim();
       const names = Object.values(this.plugin.presetOptions(this.mode));
@@ -1952,17 +2059,19 @@ class PresetNameModal extends Modal {
         return;
       }
       if (saveButton) saveButton.disabled = true;
-      try {
-        const source = this.source ?? (base?.value || obsidianPreset(this.mode));
-        if (await this.plugin.savePreset(name, this.mode, source, creating)) {
-          this.close();
-        } else {
-          setError("The base preset is no longer available.");
-          input.focus();
+      void (async () => {
+        try {
+          const source = this.source ?? (base?.value || obsidianPreset(this.mode));
+          if (await this.plugin.savePreset(name, this.mode, source, creating)) {
+            this.close();
+          } else {
+            setError("The base preset is no longer available.");
+            input.focus();
+          }
+        } finally {
+          if (saveButton) saveButton.disabled = false;
         }
-      } finally {
-        if (saveButton) saveButton.disabled = false;
-      }
+      })();
     });
     if (updateButton) updateButton.focus();
     else input.focus();
@@ -2006,6 +2115,7 @@ class CustomVisualsSettingTab extends PluginSettingTab {
     const { containerEl } = this;
     containerEl.empty();
 
+    this.plugin.ensureThemeBaseline();
     const s = this.plugin.settings;
 
     new Setting(containerEl)
@@ -2013,7 +2123,7 @@ class CustomVisualsSettingTab extends PluginSettingTab {
       .setDesc("Open the sidebar to select and edit presets.")
       .addButton((btn) => {
         btn.setButtonText("Open sidebar").setCta().onClick(() => {
-          this.plugin.activateSidePanel();
+          void this.plugin.activateSidePanel();
         });
       });
 
@@ -2021,7 +2131,7 @@ class CustomVisualsSettingTab extends PluginSettingTab {
       .setName("Fold animation")
       .setDesc("Duration in milliseconds for sidebar sections, switches, and note folding effects. Set to 0 to turn animation off.")
       .addSlider((slider) => {
-        slider.setLimits(0, 400, 20).setValue(s.foldDuration).setDynamicTooltip().onChange(async (value) => {
+        slider.setLimits(0, 400, 20).setValue(s.foldDuration).onChange(async (value) => {
           s.foldDuration = value;
           await this.plugin.saveSettings();
         });
@@ -2034,10 +2144,10 @@ class CustomVisualsSettingTab extends PluginSettingTab {
         text
           .setPlaceholder("Atkinson Hyperlegible, Berkeley Mono")
           .setValue(s.customFonts.join(", "));
-        text.inputEl.addEventListener("change", async () => {
+        text.inputEl.addEventListener("change", () => {
           s.customFonts = parseCustomFonts(text.getValue());
           text.setValue(s.customFonts.join(", "));
-          await this.plugin.saveSettings();
+          void this.plugin.saveSettings();
         });
       });
 
@@ -2064,20 +2174,22 @@ class CustomVisualsSettingTab extends PluginSettingTab {
           const input = containerEl.ownerDocument.createElement("input");
           input.type = "file";
           input.accept = ".json,application/json";
-          input.addEventListener("change", async () => {
+          input.addEventListener("change", () => {
             const file = input.files?.[0];
             if (!file) return;
-            try {
-              const count = await this.plugin.importPresetsJson(await file.text());
-              if (count > 0) {
-                new Notice(`Imported ${count} preset${count === 1 ? "" : "s"}.`);
-                this.display();
-              } else {
-                new Notice("No valid presets found in the selected file.");
+            void (async () => {
+              try {
+                const count = await this.plugin.importPresetsJson(await file.text());
+                if (count > 0) {
+                  new Notice(`Imported ${count} preset${count === 1 ? "" : "s"}.`);
+                  this.display();
+                } else {
+                  new Notice("No valid presets found in the selected file.");
+                }
+              } catch (err) {
+                new Notice(err instanceof Error ? err.message : "Failed to import presets.");
               }
-            } catch (err) {
-              new Notice(err instanceof Error ? err.message : "Failed to import presets.");
-            }
+            })();
           });
           input.click();
         });
@@ -2105,11 +2217,15 @@ class CustomVisualsSettingTab extends PluginSettingTab {
     new Setting(containerEl)
       .setName("Restore factory presets")
       .setDesc("Restore the original preset list and remove custom presets and preset edits.")
-      .addButton((button) => button.setButtonText("Restore factory presets").setWarning().onClick(() => {
-        new PresetConfirmModal(this.app, "Restore factory presets?", "Saved presets and manual changes to presets will be removed.", "Restore presets", async () => {
-          await this.plugin.resetPresetLibrary();
-          this.display();
-        }).open();
-      }));
+      .addButton((button) => {
+        button.setButtonText("Restore factory presets").onClick(() => {
+          new PresetConfirmModal(this.app, "Restore factory presets?", "Saved presets and manual changes to presets will be removed.", "Restore presets", async () => {
+            await this.plugin.resetPresetLibrary();
+            this.display();
+          }).open();
+        });
+        if (typeof button.setDestructive === "function") button.setDestructive();
+        else button.buttonEl.addClass("mod-warning");
+      });
   }
 }

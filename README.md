@@ -17,9 +17,9 @@ Obsidian plugin to customize colors, fonts, reading layout, and tables from a li
 
 - **Non-destructive presets:** Keep vanilla Obsidian completely untouched with **Obsidian Default**, pick a built-in dark/light preset, or enable **Edit preset** to customize and save your own themes.
 - **Independent Dark & Light presets:** Configure separate palettes and custom presets for Dark and Light mode, with a quick header switch in the sidebar.
-- **Colors:** Customize **Bold**, **Italic**, **Code**, **Code Background**, **Links**, **Link Hover**, and **Headers**, with live swatch preview.
-- **Typography:** Choose separate **UI**, **Text**, and **Monospace** fonts plus inline **Code Size**.
-- **Reading Layout:** Fine-tune body font size, line height, readable column width, paragraph alignment, paragraph spacing, first-line indent, line padding, list/sublist spacing, heading spacing/scale, and link underline behavior.
+- **Colors:** Customize **Bold**, **Italic**, **Code**, **Code Background**, **Links**, **Link Hover**, **Unresolved Links**, and **Headers**, with live swatch preview.
+- **Typography:** Choose separate **UI**, **Text**, and **Monospace** fonts, tune **Body Font Size**, **Heading Scale**, and inline **Code Size**, and set **Link Underline** behavior.
+- **Reading Layout:** Fine-tune line height, readable column width, paragraph alignment, paragraph spacing, first-line indent, line padding, list/sublist spacing, and heading top spacing.
 - **Tables:** Customize Reading view and Live Preview tables with cell horizontal/vertical alignment, toggleable header and first-column styling, zebra stripes, and row hover highlights.
 - **Fold Animation & Local Fonts:** Configure smooth reveal duration (`0–400ms`, `0` = off), add extra device-installed font names, export/import custom presets as JSON, or restore deleted built-in presets in plugin settings.
 
@@ -36,10 +36,9 @@ If any font is not installed on your system, it cleanly falls back to your syste
 
 ## Installation
 
-### From Community Plugins (once published)
-1. Open **Settings → Community plugins → Browse**.
-2. Search for **Custom Visuals**.
-3. Click **Install**, then **Enable**.
+### From Community Plugins
+1. Open [Custom Visuals in Obsidian](https://obsidian.md/plugins?id=custom-visuals), or open **Settings → Community plugins → Browse** and search for **Custom Visuals**.
+2. Click **Install**, then **Enable**.
 
 ### Using BRAT
 1. Install the [BRAT](https://obsidian.md/plugins?id=obsidian42-brat) plugin.

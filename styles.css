@@ -16,6 +16,7 @@ body.theme-dark.cv-dark-dracula,
     --theme-code-bg: #282A36;
     --theme-link: #FF79C6;
     --theme-link-hover: #FF92D0;
+    --theme-link-unresolved: #BD93F9;
     --theme-header: #99C7D1;
     --theme-font-interface: 'Inter', 'SF Pro Text', -apple-system, sans-serif;
     --theme-font-text: 'Inter', 'SF Pro Text', -apple-system, sans-serif;
@@ -49,6 +50,7 @@ body.theme-dark.cv-dark-noir,
     --theme-code-bg: #1E242B;
     --theme-link: #60A5FA;
     --theme-link-hover: #93C5FD;
+    --theme-link-unresolved: #94A3B8;
     --theme-header: #F3F4F6;
     --theme-font-interface: 'Manrope', sans-serif;
     --theme-font-text: 'Lora', serif;
@@ -82,6 +84,7 @@ body.theme-dark.cv-dark-nordic,
     --theme-code-bg: #1A2632;
     --theme-link: #FB7185;
     --theme-link-hover: #FDA4AF;
+    --theme-link-unresolved: #C08497;
     --theme-header: #E2E8F0;
     --theme-font-interface: 'Inter', 'SF Pro Text', -apple-system, sans-serif;
     --theme-font-text: 'Literata', serif;
@@ -115,6 +118,7 @@ body.theme-dark.cv-dark-cyber,
     --theme-code-bg: #1A162B;
     --theme-link: #06B6D4;
     --theme-link-hover: #22D3EE;
+    --theme-link-unresolved: #A78BFA;
     --theme-header: #8B5CF6;
     --theme-font-interface: 'Play', sans-serif;
     --theme-font-text: 'IBM Plex Sans', sans-serif;
@@ -152,6 +156,7 @@ body.theme-light.cv-light-dracula,
     --theme-code-bg: #EDF2F7;
     --theme-link: #C51F6F;
     --theme-link-hover: #9D174D;
+    --theme-link-unresolved: #7C5AA6;
     --theme-header: #1C5A6A;
     --theme-font-interface: 'Inter', 'SF Pro Text', -apple-system, sans-serif;
     --theme-font-text: 'Inter', 'SF Pro Text', -apple-system, sans-serif;
@@ -185,6 +190,7 @@ body.theme-light.cv-light-editorial,
     --theme-code-bg: #F3F0E8;
     --theme-link: #2563EB;
     --theme-link-hover: #1D4ED8;
+    --theme-link-unresolved: #64748B;
     --theme-header: #1E3A8A;
     --theme-font-interface: 'Inter', 'SF Pro Text', -apple-system, sans-serif;
     --theme-font-text: 'EB Garamond', serif;
@@ -218,6 +224,7 @@ body.theme-light.cv-light-nordic,
     --theme-code-bg: #E6EFF5;
     --theme-link: #0284C7;
     --theme-link-hover: #0369A1;
+    --theme-link-unresolved: #5B8299;
     --theme-header: #0F172A;
     --theme-font-interface: 'Inter', 'SF Pro Text', -apple-system, sans-serif;
     --theme-font-text: 'Lora', serif;
@@ -251,6 +258,7 @@ body.theme-light.cv-light-warm,
     --theme-code-bg: #F5EFE6;
     --theme-link: #BE185D;
     --theme-link-hover: #9D174D;
+    --theme-link-unresolved: #9A6B5C;
     --theme-header: #78350F;
     --theme-font-interface: 'Inter', 'SF Pro Text', -apple-system, sans-serif;
     --theme-font-text: 'Literata', serif;
@@ -286,6 +294,7 @@ body:not(.cv-use-overrides) {
     --active-code-bg: var(--theme-code-bg);
     --active-link: var(--theme-link);
     --active-link-hover: var(--theme-link-hover);
+    --active-link-unresolved: var(--theme-link-unresolved);
     --active-header: var(--theme-header);
     --active-font-interface: var(--theme-font-interface);
     --active-font-text: var(--theme-font-text);
@@ -318,6 +327,7 @@ body.cv-use-overrides {
     --active-code-bg: var(--override-code-bg, var(--theme-code-bg));
     --active-link: var(--override-link, var(--theme-link));
     --active-link-hover: var(--override-link-hover, var(--theme-link-hover));
+    --active-link-unresolved: var(--override-link-unresolved, var(--theme-link-unresolved));
     --active-header: var(--override-header, var(--theme-header));
     --active-font-interface: var(--override-font-interface, var(--theme-font-interface));
     --active-font-text: var(--override-font-text, var(--theme-font-text));
@@ -394,6 +404,8 @@ body.theme-light.cv-use-overrides {
     --link-external-color: var(--active-link, var(--text-accent));
     --link-color-hover: var(--active-link-hover, var(--text-accent-hover));
     --link-external-color-hover: var(--active-link-hover, var(--text-accent-hover));
+    --link-unresolved-color: var(--active-link-unresolved, var(--active-link, var(--text-accent)));
+    --link-unresolved-decoration-color: color-mix(in srgb, var(--link-unresolved-color) 35%, transparent);
     --link-decoration: var(--active-link-decoration, underline);
     --link-decoration-hover: var(--active-link-decoration-hover, underline);
     --link-external-decoration: var(--active-link-decoration, underline);
@@ -414,10 +426,18 @@ body.theme-light.cv-use-overrides {
 :is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides)
     .markdown-rendered p,
 :is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides)
-    .markdown-source-view.mod-cm6 .cm-line:not(.HyperMD-header, .HyperMD-list-line, .HyperMD-quote, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout) {
+    .markdown-source-view.mod-cm6 .cm-line:not(.HyperMD-header, .HyperMD-list-line, .HyperMD-quote, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout, .HyperMD-frontmatter, .hr) {
     text-indent: var(--cv-paragraph-indent, var(--active-indent, 0));
     padding-top: var(--active-line-pad-top, 0em);
     padding-bottom: var(--active-line-pad-bottom, 0em);
+}
+
+/* Match Reading view: only indent the first line of a paragraph, not single-newline continuation lines */
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides)
+    .markdown-source-view.mod-cm6 .cm-content
+    > .cm-line:not(.HyperMD-header, .HyperMD-list-line, .HyperMD-quote, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout, .HyperMD-frontmatter, .hr):not(:has(> br:only-child))
+    + .cm-line:not(.HyperMD-header, .HyperMD-list-line, .HyperMD-quote, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout, .HyperMD-frontmatter, .hr) {
+    --cv-paragraph-indent: 0;
 }
 
 body.theme-dark:not(.cv-dark-none) .markdown-source-view:not(.is-live-preview),
@@ -514,7 +534,7 @@ body.theme-light.cv-use-overrides .markdown-source-view.mod-cm6 .cm-line:not(.Hy
 
     :is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides) .markdown-preview-sizer > div[class*="el-"],
     :is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides) .markdown-rendered li > :is(ul, ol),
-    :is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides) .markdown-source-view.mod-cm6 .cm-content > :not(.cm-active) {
+    :is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides) .markdown-source-view.mod-cm6 .cm-content > .cv-unfold-line {
         animation: cv-unfold-reveal var(--cv-fold-duration, 0ms) cubic-bezier(0.22, 1, 0.36, 1) backwards;
     }
 }
@@ -909,6 +929,10 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     min-width: 0;
 }
 
+label.cv-modal-card-head {
+    cursor: pointer;
+}
+
 .cv-modal-card-title {
     color: var(--text-normal);
     font-size: var(--font-ui-small);
@@ -974,6 +998,11 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
 .cv-modal-input:hover,
 .cv-modal-select:hover {
     border-color: var(--background-modifier-border-hover, var(--text-muted));
+}
+
+.cv-preset-modal .cv-modal-input:focus,
+.cv-preset-modal .cv-modal-select:focus {
+    box-shadow: none;
 }
 
 .cv-modal-input:is(:user-invalid, [aria-invalid="true"]) {
@@ -1061,6 +1090,7 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     --theme-header: initial;
     --theme-link: initial;
     --theme-link-hover: initial;
+    --theme-link-unresolved: initial;
     --theme-code: initial;
     --theme-code-bg: initial;
     --theme-font-interface: initial;
@@ -1401,10 +1431,6 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
 
 .cv-panel > .cv-panel-section:last-child {
     border-block-end: 0;
-}
-
-.cv-panel > .cv-panel-section[data-open]:last-child {
-    min-block-size: calc(100% - var(--cv-sticky-offset, 48px));
 }
 
 .cv-panel-disclosure > summary {
