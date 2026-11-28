@@ -58,6 +58,10 @@ npm run dev      # watch build -> main.js
 npm run build    # type-check + production bundle -> main.js
 ```
 
+## Support
+
+If you find Custom Visuals useful, you can support its development on [Buy Me a Coffee](https://buymeacoffee.com/alvadio).
+
 ## License
 
 [MIT](LICENSE)
