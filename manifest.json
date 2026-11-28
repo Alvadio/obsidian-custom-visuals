@@ -3,7 +3,7 @@
   "name": "Custom Visuals",
   "version": "1.0.0",
   "minAppVersion": "1.8.0",
-  "description": "3-layer visual customization with dark/light theme presets, typography, reading layout, and table styling.",
+  "description": "Customize colors, fonts, reading layout, and tables from a live sidebar with built-in dark/light presets and saved custom themes.",
   "author": "Alvadio",
   "authorUrl": "https://github.com/Alvadio",
   "fundingUrl": "https://buymeacoffee.com/alvadio",

@@ -1,6 +1,6 @@
 # Custom Visuals for Obsidian
 
-Live sidebar studio for customizing Obsidian's colors, typography, reading layout, and tables using a 3-layer architecture (Obsidian Defaults → Theme Presets → Custom Presets & Live Edits).
+Obsidian plugin to customize colors, fonts, reading layout, and tables from a live sidebar with built-in dark/light presets and saved custom themes.
 
 ## Screenshots
 
@@ -15,7 +15,7 @@ Live sidebar studio for customizing Obsidian's colors, typography, reading layou
 
 ## Features
 
-- **3-layer architecture:** Keep vanilla Obsidian completely untouched with **Obsidian Default**, pick a curated Dark/Light preset, or enable **Edit preset** to customize and save your own presets.
+- **Non-destructive presets:** Keep vanilla Obsidian completely untouched with **Obsidian Default**, pick a built-in dark/light preset, or enable **Edit preset** to customize and save your own themes.
 - **Independent Dark & Light presets:** Configure separate palettes and custom presets for Dark and Light mode, with a quick header switch in the sidebar.
 - **Colors:** Customize **Bold**, **Italic**, **Code**, **Code Background**, **Links**, **Link Hover**, and **Headers**, with live swatch preview.
 - **Typography:** Choose separate **UI**, **Text**, and **Monospace** fonts plus inline **Code Size**.
