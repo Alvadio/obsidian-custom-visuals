@@ -2,7 +2,9 @@
 
 ![Release](https://img.shields.io/github/v/release/Alvadio/obsidian-custom-visuals?label=release&color=7c3aed) ![Obsidian >= 1.8.0](https://img.shields.io/badge/Obsidian-%E2%89%A51.8.0-7c3aed?logo=obsidian&logoColor=white) ![License: MIT](https://img.shields.io/github/license/Alvadio/obsidian-custom-visuals?color=4b5563)
 
-Style stock Obsidian from an instant live sidebar with curated and custom dark/light presets — preview colors, fonts, reading layout, and tables right next to your notes without installing a complex theme, while keeping **Obsidian Default** untouched whenever you switch back.
+> **Custom Visuals doesn't re-skin Obsidian; it puts a reversible optical lens over stock Obsidian so your notes fit your eyes without handing the keys of your workspace to a theme.**
+
+Tune colors, fonts, reading layout, and tables from a live sidebar beside your open note with curated and custom dark/light presets — and return to an untouched **Obsidian Default** in one click.
 
 [Repository](https://github.com/Alvadio/obsidian-custom-visuals) · [Changelog](https://github.com/Alvadio/obsidian-custom-visuals/blob/main/CHANGELOG.md) · [Community plugin](https://obsidian.md/plugins?id=custom-visuals) · [Features](#features) · [Presets](#built-in-presets) · [Installation](#installation) · [Support](#support)
 
