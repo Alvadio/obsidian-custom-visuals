@@ -6,14 +6,21 @@ Designed for Obsidian's Default theme, Custom Visuals lets you preview and fine-
 
 ## Screenshots
 
-### Dark Mode Preset (`Dracula Classic`) & Colors
-![Dark mode preset preview and semantic color controls](assets/preview-dark.png)
+### Dracula Classic · Colors
 
-### Light Mode (`Aperture Editorial`), Typography & Reading Layout
-![Light mode serif editorial layout with typography and reading layout controls](assets/preview-light.png)
+![Dracula Classic applied to a note with distinct emphasis, code, and unresolved link colors beside the Colors controls](assets/preview-dark.png)
 
-### Table Styling & Alignment Controls
-![Table header, first column, striped rows, and alignment controls](assets/preview-tables.png)
+### Aperture Editorial · Typography and reading layout
+
+![Aperture Editorial with serif typography, an indented blockquote, and a heading with inline code beside the font and layout controls](assets/preview-light.png)
+
+### Nordic Night · Table styling
+
+![Nordic Night with a styled table header, accented first column, and alternating row backgrounds beside the Tables controls](assets/preview-tables.png)
+
+### Saved and edited presets · Live Preview
+
+![The preset menu in Live Preview showing a saved Longform Notes preset and an edited Aperture Editorial draft](assets/preview-presets.png)
 
 ## Features
 
@@ -24,6 +31,10 @@ Designed for Obsidian's Default theme, Custom Visuals lets you preview and fine-
 - **Reading Layout:** Fine-tune line height, readable column width, paragraph alignment, paragraph spacing, first-line indent, line padding, list/sublist spacing, and heading top spacing.
 - **Tables:** Customize Reading view and Live Preview tables with cell horizontal/vertical alignment, toggleable header and first-column styling, zebra stripes, and row hover highlights.
 - **Fold Animation & Local Fonts:** Configure smooth reveal duration (`0–400ms`, `0` = off), add extra device-installed font names, export/import custom presets as JSON, or restore deleted built-in presets in plugin settings.
+
+Open **Edit preset** to try changes beside your note. Edited presets appear with a dot and **(edited)** in the picker, so you can return to a draft after switching presets. Click **Save preset** and name the variation under **Save as new preset** to reuse it.
+
+Use **Settings → Custom Visuals** for fold animation, local fonts, and preset management. On Obsidian 1.13 and later, you can also find these controls through Settings search.
 
 ## Built-in Presets
 

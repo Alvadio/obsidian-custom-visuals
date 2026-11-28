@@ -1,4 +1,4 @@
-import { App, ItemView, Modal, Notice, Plugin, PluginSettingTab, Setting, WorkspaceLeaf, setIcon } from "obsidian";
+import { App, ItemView, Modal, Notice, Plugin, PluginSettingTab, Setting, WorkspaceLeaf, requireApiVersion, setIcon, type SettingDefinitionRender } from "obsidian";
 import { ViewPlugin } from "@codemirror/view";
 import { LineHeightIcon, WidthIcon } from "@radix-ui/react-icons";
 import { createElement, type ReactNode, type ReactPortal } from "react";
@@ -1224,7 +1224,7 @@ class CustomVisualsSidePanelView extends ItemView {
   }
 
   async onOpen() {
-    this.controlsRoot = createRoot(this.contentEl.ownerDocument.createElement("div"));
+    this.controlsRoot = createRoot(this.contentEl.ownerDocument.createDocumentFragment().createDiv());
     this.render();
   }
 
@@ -2254,120 +2254,149 @@ class CustomVisualsSettingTab extends PluginSettingTab {
     this.plugin = plugin;
   }
 
+  getSettingDefinitions() {
+    const s = this.plugin.settings;
+    const deletedCount = s.deletedPresets.length;
+
+    return [
+      {
+        name: "Custom Visuals sidebar",
+        desc: "Open the sidebar to select and edit presets.",
+        render: (setting) => {
+          this.plugin.ensureThemeBaseline();
+          setting.addButton((button) => {
+            button.setButtonText("Open sidebar").setCta().onClick(() => {
+              void this.plugin.activateSidePanel();
+            });
+          });
+        },
+      },
+      {
+        name: "Fold animation",
+        desc: "Duration in milliseconds for sidebar sections, switches, and note folding effects. Set to 0 to turn animation off.",
+        render: (setting) => {
+          setting.addSlider((slider) => {
+            slider.setLimits(0, 400, 20).setValue(s.foldDuration).onChange(async (value) => {
+              s.foldDuration = value;
+              await this.plugin.saveSettings();
+            });
+          });
+        },
+      },
+      {
+        name: "Additional local fonts",
+        desc: "Comma-separated font family names installed on your device to include in the sidebar font dropdowns.",
+        render: (setting) => {
+          setting.addText((text) => {
+            text.setPlaceholder("Atkinson Hyperlegible, Berkeley Mono").setValue(s.customFonts.join(", "));
+            text.inputEl.addEventListener("change", () => {
+              s.customFonts = parseCustomFonts(text.getValue());
+              text.setValue(s.customFonts.join(", "));
+              void this.plugin.saveSettings();
+            });
+          });
+        },
+      },
+      {
+        name: "Import and export presets",
+        desc: "Share or back up your saved custom presets as JSON.",
+        render: (setting) => {
+          const doc = setting.settingEl.ownerDocument;
+          setting
+            .addButton((button) => {
+              button.setButtonText("Export").onClick(() => {
+                if (!Object.keys(s.savedPresets).length) {
+                  new Notice("No saved presets to export.");
+                  return;
+                }
+                const blob = new Blob([this.plugin.exportPresetsJson()], { type: "application/json" });
+                const url = URL.createObjectURL(blob);
+                const link = doc.createDocumentFragment().createEl("a", {
+                  href: url,
+                  attr: { download: "custom-visuals-presets.json" },
+                });
+                link.click();
+                URL.revokeObjectURL(url);
+              });
+            })
+            .addButton((button) => {
+              button.setButtonText("Import").onClick(() => {
+                const input = doc.createDocumentFragment().createEl("input", {
+                  type: "file",
+                  attr: { accept: ".json,application/json" },
+                });
+                input.addEventListener("change", () => {
+                  const file = input.files?.[0];
+                  if (file) void this.importPresets(file);
+                });
+                input.click();
+              });
+            });
+        },
+      },
+      {
+        name: "Restore built-in presets",
+        desc: deletedCount > 0
+          ? `Restore ${deletedCount} deleted built-in preset${deletedCount === 1 ? "" : "s"} without affecting your custom presets.`
+          : "All built-in presets are already available.",
+        render: (setting) => {
+          setting.addButton((button) => {
+            button
+              .setButtonText("Restore")
+              .setDisabled(deletedCount === 0)
+              .onClick(async () => {
+                await this.plugin.restoreBuiltInPresets();
+                new Notice("Built-in presets restored.");
+                this.refreshSettings();
+              });
+          });
+        },
+      },
+      {
+        name: "Restore factory presets",
+        desc: "Restore the original preset list and remove custom presets and preset edits.",
+        render: (setting) => {
+          setting.addButton((button) => {
+            button.setButtonText("Restore factory presets").onClick(() => {
+              new PresetConfirmModal(this.app, "Restore factory presets?", "Saved presets and manual changes to presets will be removed.", "Restore presets", async () => {
+                await this.plugin.resetPresetLibrary();
+                this.refreshSettings();
+              }).open();
+            });
+            button.buttonEl.addClass("mod-warning");
+          });
+        },
+      },
+    ] satisfies SettingDefinitionRender[];
+  }
+
   display(): void {
     const { containerEl } = this;
     containerEl.empty();
+    for (const { name, desc, render } of this.getSettingDefinitions()) {
+      render(new Setting(containerEl).setName(name).setDesc(desc));
+    }
+  }
 
-    this.plugin.ensureThemeBaseline();
-    const s = this.plugin.settings;
+  private refreshSettings() {
+    if (requireApiVersion("1.13.0")) {
+      this.update();
+    } else {
+      this.display();
+    }
+  }
 
-    new Setting(containerEl)
-      .setName("Custom Visuals sidebar")
-      .setDesc("Open the sidebar to select and edit presets.")
-      .addButton((btn) => {
-        btn.setButtonText("Open sidebar").setCta().onClick(() => {
-          void this.plugin.activateSidePanel();
-        });
-      });
-
-    new Setting(containerEl)
-      .setName("Fold animation")
-      .setDesc("Duration in milliseconds for sidebar sections, switches, and note folding effects. Set to 0 to turn animation off.")
-      .addSlider((slider) => {
-        slider.setLimits(0, 400, 20).setValue(s.foldDuration).onChange(async (value) => {
-          s.foldDuration = value;
-          await this.plugin.saveSettings();
-        });
-      });
-
-    new Setting(containerEl)
-      .setName("Additional local fonts")
-      .setDesc("Comma-separated font family names installed on your device to include in the sidebar font dropdowns.")
-      .addText((text) => {
-        text
-          .setPlaceholder("Atkinson Hyperlegible, Berkeley Mono")
-          .setValue(s.customFonts.join(", "));
-        text.inputEl.addEventListener("change", () => {
-          s.customFonts = parseCustomFonts(text.getValue());
-          text.setValue(s.customFonts.join(", "));
-          void this.plugin.saveSettings();
-        });
-      });
-
-    new Setting(containerEl)
-      .setName("Import and export presets")
-      .setDesc("Share or back up your saved custom presets as JSON.")
-      .addButton((button) => {
-        button.setButtonText("Export").onClick(() => {
-          if (!Object.keys(s.savedPresets).length) {
-            new Notice("No saved presets to export.");
-            return;
-          }
-          const blob = new Blob([this.plugin.exportPresetsJson()], { type: "application/json" });
-          const url = URL.createObjectURL(blob);
-          const link = containerEl.ownerDocument.createElement("a");
-          link.href = url;
-          link.download = "custom-visuals-presets.json";
-          link.click();
-          URL.revokeObjectURL(url);
-        });
-      })
-      .addButton((button) => {
-        button.setButtonText("Import").onClick(() => {
-          const input = containerEl.ownerDocument.createElement("input");
-          input.type = "file";
-          input.accept = ".json,application/json";
-          input.addEventListener("change", () => {
-            const file = input.files?.[0];
-            if (!file) return;
-            void (async () => {
-              try {
-                const count = await this.plugin.importPresetsJson(await file.text());
-                if (count > 0) {
-                  new Notice(`Imported ${count} preset${count === 1 ? "" : "s"}.`);
-                  this.display();
-                } else {
-                  new Notice("No valid presets found in the selected file.");
-                }
-              } catch (err) {
-                new Notice(err instanceof Error ? err.message : "Failed to import presets.");
-              }
-            })();
-          });
-          input.click();
-        });
-      });
-
-    const deletedCount = s.deletedPresets.length;
-    new Setting(containerEl)
-      .setName("Restore built-in presets")
-      .setDesc(
-        deletedCount > 0
-          ? `Restore ${deletedCount} deleted built-in preset${deletedCount === 1 ? "" : "s"} without affecting your custom presets.`
-          : "All built-in presets are already available."
-      )
-      .addButton((button) => {
-        button
-          .setButtonText("Restore")
-          .setDisabled(deletedCount === 0)
-          .onClick(async () => {
-            await this.plugin.restoreBuiltInPresets();
-            new Notice("Built-in presets restored.");
-            this.display();
-          });
-      });
-
-    new Setting(containerEl)
-      .setName("Restore factory presets")
-      .setDesc("Restore the original preset list and remove custom presets and preset edits.")
-      .addButton((button) => {
-        button.setButtonText("Restore factory presets").onClick(() => {
-          new PresetConfirmModal(this.app, "Restore factory presets?", "Saved presets and manual changes to presets will be removed.", "Restore presets", async () => {
-            await this.plugin.resetPresetLibrary();
-            this.display();
-          }).open();
-        });
-        button.buttonEl.addClass("mod-warning");
-      });
+  private async importPresets(file: File) {
+    try {
+      const count = await this.plugin.importPresetsJson(await file.text());
+      if (count > 0) {
+        new Notice(`Imported ${count} preset${count === 1 ? "" : "s"}.`);
+        this.refreshSettings();
+      } else {
+        new Notice("No valid presets found in the selected file.");
+      }
+    } catch (err) {
+      new Notice(err instanceof Error ? err.message : "Failed to import presets.");
+    }
   }
 }
