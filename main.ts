@@ -1224,7 +1224,7 @@ class CustomVisualsSidePanelView extends ItemView {
   }
 
   async onOpen() {
-    this.controlsRoot = createRoot(this.contentEl.ownerDocument.createDocumentFragment().createDiv());
+    this.controlsRoot = createRoot(this.contentEl.ownerDocument.adoptNode(createDiv()));
     this.render();
   }
 
@@ -2311,20 +2311,20 @@ class CustomVisualsSettingTab extends PluginSettingTab {
                 }
                 const blob = new Blob([this.plugin.exportPresetsJson()], { type: "application/json" });
                 const url = URL.createObjectURL(blob);
-                const link = doc.createDocumentFragment().createEl("a", {
+                const link = doc.adoptNode(createEl("a", {
                   href: url,
                   attr: { download: "custom-visuals-presets.json" },
-                });
+                }));
                 link.click();
                 URL.revokeObjectURL(url);
               });
             })
             .addButton((button) => {
               button.setButtonText("Import").onClick(() => {
-                const input = doc.createDocumentFragment().createEl("input", {
+                const input = doc.adoptNode(createEl("input", {
                   type: "file",
                   attr: { accept: ".json,application/json" },
-                });
+                }));
                 input.addEventListener("change", () => {
                   const file = input.files?.[0];
                   if (file) void this.importPresets(file);
@@ -2371,6 +2371,10 @@ class CustomVisualsSettingTab extends PluginSettingTab {
   }
 
   display(): void {
+    this.renderLegacySettings();
+  }
+
+  private renderLegacySettings() {
     const { containerEl } = this;
     containerEl.empty();
     for (const { name, desc, render } of this.getSettingDefinitions()) {
@@ -2382,7 +2386,7 @@ class CustomVisualsSettingTab extends PluginSettingTab {
     if (requireApiVersion("1.13.0")) {
       this.update();
     } else {
-      this.display();
+      this.renderLegacySettings();
     }
   }
 
