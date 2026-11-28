@@ -2,6 +2,10 @@
 
 All notable changes to **Custom Visuals for Obsidian** are documented in this file.
 
+## [1.1.3] - 2026-11-28
+
+- Updated the plugin description to meet Community Plugins directory requirements.
+
 ## [1.1.2] - 2026-11-28
 
 ### Fixed
