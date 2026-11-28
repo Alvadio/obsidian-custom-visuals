@@ -2224,8 +2224,7 @@ class CustomVisualsSettingTab extends PluginSettingTab {
             this.display();
           }).open();
         });
-        if (typeof button.setDestructive === "function") button.setDestructive();
-        else button.buttonEl.addClass("mod-warning");
+        button.buttonEl.addClass("mod-warning");
       });
   }
 }

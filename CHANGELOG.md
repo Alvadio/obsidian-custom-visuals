@@ -2,6 +2,11 @@
 
 All notable changes to **Custom Visuals for Obsidian** are documented in this file.
 
+## [1.1.1] - 2026-11-28
+
+### Fixed
+- **Obsidian `1.8.0` compatibility check:** Removed the `1.13.0`-only `setDestructive()` reference on the **Restore factory presets** settings button in favor of `mod-warning`, resolving `obsidianmd/no-unsupported-api`.
+
 ## [1.1.0] - 2026-11-28
 
 ### Added
