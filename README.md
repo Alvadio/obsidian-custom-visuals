@@ -1,6 +1,8 @@
 # Custom Visuals for Obsidian
 
-Obsidian plugin to customize colors, fonts, reading layout, and tables from a live sidebar with built-in dark/light presets and saved custom themes.
+Style stock Obsidian from an instant live sidebar with curated dark/light presets and saved custom presets — without installing a complex community theme or digging through nested settings menus.
+
+Designed for Obsidian's Default theme, Custom Visuals lets you preview and fine-tune colors, fonts, reading layout, and tables right next to your notes while keeping **Obsidian Default** completely untouched whenever you switch back.
 
 ## Screenshots
 
@@ -15,7 +17,7 @@ Obsidian plugin to customize colors, fonts, reading layout, and tables from a li
 
 ## Features
 
-- **Non-destructive presets:** Keep vanilla Obsidian completely untouched with **Obsidian Default**, pick a built-in dark/light preset, or enable **Edit preset** to customize and save your own themes.
+- **Non-destructive presets:** Keep vanilla Obsidian completely untouched with **Obsidian Default**, pick a built-in dark/light preset, or enable **Edit preset** to customize and save your own presets.
 - **Independent Dark & Light presets:** Configure separate palettes and custom presets for Dark and Light mode, with a quick header switch in the sidebar.
 - **Colors:** Customize **Bold**, **Italic**, **Code**, **Code Background**, **Links**, **Link Hover**, **Unresolved Links**, and **Headers**, with live swatch preview.
 - **Typography:** Choose separate **UI**, **Text**, and **Monospace** fonts, tune **Body Font Size**, **Heading Scale**, inline **Code Size**, and font weights, and set **Link Underline** behavior.
