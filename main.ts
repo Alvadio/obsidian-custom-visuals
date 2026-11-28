@@ -474,7 +474,7 @@ export default class CustomVisualsPlugin extends Plugin {
       .reverse()
       .map(([id, preset]) => [id, preset.name]);
     const preinstalled = Object.entries(builtIns)
-      .filter(([id]) => id !== defaultId && !deletedPresets.includes(id));
+      .filter(([id]) => id !== defaultId && !deletedPresets.includes(id) && !savedPresets[id]);
     const defaultEntry = [defaultId, builtIns[defaultId]];
     const clean = Object.fromEntries([defaultEntry, ...custom, ...preinstalled]);
     const edited = Object.entries(presetDrafts)
@@ -617,6 +617,42 @@ export default class CustomVisualsPlugin extends Plugin {
     if (!startEditing && isEditedPreset(source)) this.removeDraft(original);
     this.settings[paletteKey(mode)] = id;
     if (mode === colorMode()) this.settings.useOverrides = startEditing;
+    this.openPreset(colorMode());
+    await this.saveSettings();
+    return true;
+  }
+
+  canOverwritePreset(mode: ColorMode, source: string): boolean {
+    if (!Object.prototype.hasOwnProperty.call(this.presetOptions(mode), source)) return false;
+    return originalPreset(source) !== obsidianPreset(mode);
+  }
+
+  async updatePreset(mode: ColorMode, source: string): Promise<boolean> {
+    this.rememberDraft();
+    if (!this.canOverwritePreset(mode, source)) return false;
+    const original = originalPreset(source);
+    const base = this.basePreset(original);
+    const factory = this.factoryValues(base, mode);
+    const merged: PresetValues = structuredClone({
+      ...factory,
+      ...this.settings.savedPresets[original]?.values,
+      ...(isEditedPreset(source) ? this.settings.presetDrafts[original] : undefined),
+    });
+    const values = getPresetPatch(merged, factory, mode);
+    const isBuiltIn = Boolean((mode === "dark" ? DARK_PALETTES : LIGHT_PALETTES)[original]);
+    if (Object.keys(values).length || !isBuiltIn) {
+      this.settings.savedPresets[original] = {
+        name: this.settings.savedPresets[original]?.name ?? this.presetOptions(mode)[original] ?? original,
+        mode,
+        base,
+        values,
+      };
+    } else {
+      delete this.settings.savedPresets[original];
+    }
+    if (isEditedPreset(source)) this.removeDraft(original);
+    this.settings[paletteKey(mode)] = original;
+    if (mode === colorMode()) this.settings.useOverrides = false;
     this.openPreset(colorMode());
     await this.saveSettings();
     return true;
@@ -1510,7 +1546,7 @@ class CustomVisualsSidePanelView extends ItemView {
 
     const savePreset = selection.createEl("button", {
       cls: "cv-panel-mini-reset cv-panel-preset-save",
-      attr: { type: "button", "aria-label": "Save as preset", title: "Save as preset", hidden: "" },
+      attr: { type: "button", "aria-label": "Save preset", title: "Save preset", hidden: "" },
     });
     setIcon(savePreset, "save");
     savePreset.addEventListener("click", () => new PresetNameModal(this.plugin, modeKey, s[paletteKey(modeKey)]).open());
@@ -1796,47 +1832,139 @@ class PresetNameModal extends Modal {
   }
 
   onOpen() {
+    this.modalEl.addClass("cv-preset-modal");
     const creating = this.source === undefined;
-    this.setTitle(creating ? "New preset" : "Save as preset");
-    const form = this.contentEl.createEl("form", { cls: "cv-preset-name-form" });
-    const label = form.createEl("label", { text: "Preset name" });
-    const input = label.createEl("input", { type: "text", attr: { required: "", maxlength: "80" } });
+    const canOverwrite = !creating && this.source !== undefined && this.plugin.canOverwritePreset(this.mode, this.source);
+    const targetName = canOverwrite && this.source
+      ? (this.plugin.presetOptions(this.mode)[originalPreset(this.source)] ?? "preset")
+      : "";
+    this.setTitle(creating ? "New preset" : canOverwrite ? "Save preset" : "Save as preset");
+    let updateButton: HTMLButtonElement | undefined;
+    if (canOverwrite && this.source) {
+      const source = this.source;
+      const section = this.contentEl.createDiv({ cls: "cv-modal-card cv-preset-overwrite" });
+      const copy = section.createDiv({ cls: "cv-modal-card-copy" });
+      const head = copy.createDiv({ cls: "cv-modal-card-head" });
+      const icon = head.createSpan({ cls: "cv-panel-label-icon", attr: { "aria-hidden": "true" } });
+      setIcon(icon, "save");
+      head.createSpan({ cls: "cv-panel-preset-dot cv-panel-preset-option-dot", attr: { "aria-hidden": "true" } });
+      head.createSpan({ cls: "cv-modal-card-title", text: targetName });
+      copy.createEl("p", { cls: "cv-modal-card-desc", text: "Overwrite with current tweaks" });
+      updateButton = section.createEl("button", {
+        text: "Update",
+        cls: "mod-cta cv-modal-btn",
+        attr: { type: "button", "aria-label": `Update “${targetName}”` },
+      });
+      updateButton.addEventListener("click", async () => {
+        if (updateButton) updateButton.disabled = true;
+        try {
+          if (await this.plugin.updatePreset(this.mode, source)) {
+            new Notice(`Updated “${targetName}”.`);
+            this.close();
+          } else {
+            new Notice("The selected preset is no longer available.");
+          }
+        } finally {
+          if (updateButton) updateButton.disabled = false;
+        }
+      });
+    }
+    const form = this.contentEl.createEl("form", { cls: "cv-preset-name-form", attr: { novalidate: "" } });
+    const card = form.createDiv({ cls: "cv-modal-card cv-preset-new-card" });
+    if (canOverwrite) {
+      const head = card.createDiv({ cls: "cv-modal-card-head" });
+      const plusIcon = head.createSpan({ cls: "cv-panel-label-icon", attr: { "aria-hidden": "true" } });
+      setIcon(plusIcon, "plus");
+      head.createSpan({ cls: "cv-modal-card-title", text: "Save as new preset" });
+    }
+    const field = card.createDiv({ cls: "cv-modal-field" });
+    const inputId = `cv-preset-name-${crypto.randomUUID()}`;
+    const errorId = `${inputId}-error`;
+    field.createEl("label", {
+      cls: "cv-modal-field-label",
+      text: canOverwrite ? "New preset name" : "Preset name",
+      attr: { for: inputId },
+    });
+    const inputParent = canOverwrite ? field.createDiv({ cls: "cv-modal-input-row" }) : field;
+    const input = inputParent.createEl("input", {
+      type: "text",
+      cls: "cv-modal-input",
+      attr: {
+        id: inputId,
+        required: "",
+        maxlength: "80",
+        placeholder: canOverwrite ? `${targetName} Copy` : "e.g. Warm Serif",
+        "aria-invalid": "false",
+      },
+    });
+    let saveButton: HTMLButtonElement | undefined;
+    if (canOverwrite) {
+      saveButton = inputParent.createEl("button", {
+        text: "Save as new",
+        cls: "cv-modal-btn",
+        attr: { type: "submit" },
+      });
+    }
+    const errorEl = field.createDiv({ cls: "cv-modal-error", attr: { id: errorId, hidden: "" } });
+    const setError = (message: string) => {
+      input.setCustomValidity(message);
+      if (message) {
+        errorEl.textContent = message;
+        errorEl.hidden = false;
+        input.setAttribute("aria-invalid", "true");
+        input.setAttribute("aria-describedby", errorId);
+      } else {
+        errorEl.textContent = "";
+        errorEl.hidden = true;
+        input.setAttribute("aria-invalid", "false");
+        input.removeAttribute("aria-describedby");
+      }
+    };
+    input.addEventListener("input", () => setError(""));
     let base: HTMLSelectElement | undefined;
     if (creating) {
-      const baseLabel = form.createEl("label", { text: "Base preset" });
-      base = baseLabel.createEl("select", { cls: "dropdown" });
+      const baseField = card.createDiv({ cls: "cv-modal-field" });
+      const baseId = `cv-preset-base-${crypto.randomUUID()}`;
+      baseField.createEl("label", { cls: "cv-modal-field-label", text: "Base preset", attr: { for: baseId } });
+      base = baseField.createEl("select", { cls: "dropdown cv-modal-select", attr: { id: baseId } });
       base.createEl("option", { value: obsidianPreset(this.mode), text: "Obsidian Default" });
       for (const [id, name] of Object.entries(this.plugin.presetOptions(this.mode))) {
         if (id !== obsidianPreset(this.mode)) base.createEl("option", { value: id, text: name });
       }
     }
-    const actions = form.createDiv({ cls: "cv-panel-reset-actions" });
-    actions.createEl("button", { text: "Cancel", attr: { type: "button" } }).onclick = () => this.close();
-    const save = actions.createEl("button", { text: creating ? "Create preset" : "Save preset", cls: "mod-cta", attr: { type: "submit" } });
-    input.addEventListener("input", () => input.setCustomValidity(""));
+    const footer = form.createDiv({ cls: "cv-modal-footer" });
+    footer.createEl("button", { text: "Cancel", cls: "cv-modal-btn", attr: { type: "button" } }).onclick = () => this.close();
+    if (!canOverwrite) {
+      saveButton = footer.createEl("button", {
+        text: creating ? "Create preset" : "Save preset",
+        cls: "mod-cta cv-modal-btn",
+        attr: { type: "submit" },
+      });
+    }
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       const name = input.value.trim();
       const names = Object.values(this.plugin.presetOptions(this.mode));
       if (!name || names.some((existing) => existing.toLowerCase() === name.toLowerCase())) {
-        input.setCustomValidity(name ? "A preset with that name already exists." : "Enter a preset name.");
-        input.reportValidity();
+        setError(name ? "A preset with that name already exists." : "Enter a preset name.");
+        input.focus();
         return;
       }
-      save.disabled = true;
+      if (saveButton) saveButton.disabled = true;
       try {
         const source = this.source ?? (base?.value || obsidianPreset(this.mode));
         if (await this.plugin.savePreset(name, this.mode, source, creating)) {
           this.close();
         } else {
-          input.setCustomValidity("The base preset is no longer available.");
-          input.reportValidity();
+          setError("The base preset is no longer available.");
+          input.focus();
         }
       } finally {
-        save.disabled = false;
+        if (saveButton) saveButton.disabled = false;
       }
     });
-    input.focus();
+    if (updateButton) updateButton.focus();
+    else input.focus();
   }
 }
 
