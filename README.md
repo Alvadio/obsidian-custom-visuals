@@ -18,7 +18,7 @@ Obsidian plugin to customize colors, fonts, reading layout, and tables from a li
 - **Non-destructive presets:** Keep vanilla Obsidian completely untouched with **Obsidian Default**, pick a built-in dark/light preset, or enable **Edit preset** to customize and save your own themes.
 - **Independent Dark & Light presets:** Configure separate palettes and custom presets for Dark and Light mode, with a quick header switch in the sidebar.
 - **Colors:** Customize **Bold**, **Italic**, **Code**, **Code Background**, **Links**, **Link Hover**, **Unresolved Links**, and **Headers**, with live swatch preview.
-- **Typography:** Choose separate **UI**, **Text**, and **Monospace** fonts, tune **Body Font Size**, **Heading Scale**, and inline **Code Size**, and set **Link Underline** behavior.
+- **Typography:** Choose separate **UI**, **Text**, and **Monospace** fonts, tune **Body Font Size**, **Heading Scale**, inline **Code Size**, and font weights, and set **Link Underline** behavior.
 - **Reading Layout:** Fine-tune line height, readable column width, paragraph alignment, paragraph spacing, first-line indent, line padding, list/sublist spacing, and heading top spacing.
 - **Tables:** Customize Reading view and Live Preview tables with cell horizontal/vertical alignment, toggleable header and first-column styling, zebra stripes, and row hover highlights.
 - **Fold Animation & Local Fonts:** Configure smooth reveal duration (`0–400ms`, `0` = off), add extra device-installed font names, export/import custom presets as JSON, or restore deleted built-in presets in plugin settings.
@@ -66,3 +66,5 @@ If you find Custom Visuals useful, consider supporting its development:
 ## License
 
 [MIT](LICENSE)
+
+Custom Visuals bundles third-party open-source libraries under the MIT License, including [React](https://react.dev/), [Base UI](https://base-ui.com/), and [Radix Icons](https://www.radix-ui.com/icons). See [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) for full copyright notices and license terms.

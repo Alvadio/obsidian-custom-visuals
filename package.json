@@ -1,7 +1,7 @@
 {
   "name": "custom-visuals",
   "version": "1.1.1",
-  "description": "Standalone Obsidian plugin wrapper for Custom Visuals CSS",
+  "description": "Customize colors, fonts, reading layout, and tables from a live sidebar with built-in dark/light presets and saved custom themes.",
   "main": "main.js",
   "scripts": {
     "dev": "node esbuild.config.mjs",

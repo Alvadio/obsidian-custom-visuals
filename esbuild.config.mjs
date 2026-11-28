@@ -1,8 +1,15 @@
 import esbuild from "esbuild";
+import fs from "fs";
 import process from "process";
 import { disableReactScriptResources } from "./disable-react-script-resources.mjs";
 
 const prod = process.argv[2] === "production";
+const thirdPartyLicenses = prod
+  ? fs
+      .readFileSync(new URL("./THIRD_PARTY_LICENSES.md", import.meta.url), "utf8")
+      .trim()
+      .replaceAll("*/", "*\\/")
+  : "";
 
 const context = await esbuild.context({
   entryPoints: ["main.ts"],
@@ -16,6 +23,7 @@ const context = await esbuild.context({
   treeShaking: true,
   minify: prod,
   define: { "process.env.NODE_ENV": JSON.stringify(prod ? "production" : "development") },
+  footer: prod ? { js: `/*!\n${thirdPartyLicenses}\n*/` } : undefined,
   outfile: "main.js",
 });
 
