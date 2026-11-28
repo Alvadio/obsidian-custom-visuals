@@ -379,7 +379,6 @@ body.theme-light.cv-use-overrides {
     --line-height: var(--active-line-height, 1.5);
     --line-height-normal: var(--active-line-height, 1.5);
     --file-line-width: var(--active-line-width, 700px);
-    --font-text-size: var(--active-font-size, 1rem) !important;
     --list-spacing: var(--active-list-spacing, 0.075em);
     --heading-spacing: var(--active-heading-spacing, calc(var(--p-spacing) * 2.5));
     --h1-size: calc(1.618em * var(--active-heading-scale, 1));
@@ -407,22 +406,18 @@ body.theme-light.cv-use-overrides {
     --h6-color: var(--active-header, inherit);
 }
 
-body.theme-dark:not(.cv-dark-none) .markdown-rendered p,
-body.theme-light:not(.cv-light-none) .markdown-rendered p,
-body.theme-dark.cv-use-overrides .markdown-rendered p,
-body.theme-light.cv-use-overrides .markdown-rendered p {
-    text-indent: var(--active-indent, 0);
-    padding-top: var(--active-line-pad-top, 0em);
-    padding-bottom: var(--active-line-pad-bottom, 0em);
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides)
+    :is(.markdown-preview-view, .markdown-source-view, .markdown-rendered) {
+    --font-text-size: var(--active-font-size, 1rem);
 }
 
-@supports (text-indent: 1em each-line) {
-    body.theme-dark:not(.cv-dark-none) .markdown-rendered p,
-    body.theme-light:not(.cv-light-none) .markdown-rendered p,
-    body.theme-dark.cv-use-overrides .markdown-rendered p,
-    body.theme-light.cv-use-overrides .markdown-rendered p {
-        text-indent: var(--active-indent, 0) each-line;
-    }
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides)
+    .markdown-rendered p,
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides)
+    .markdown-source-view.mod-cm6 .cm-line:not(.HyperMD-header, .HyperMD-list-line, .HyperMD-quote, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout) {
+    text-indent: var(--cv-paragraph-indent, var(--active-indent, 0));
+    padding-top: var(--active-line-pad-top, 0em);
+    padding-bottom: var(--active-line-pad-bottom, 0em);
 }
 
 body.theme-dark:not(.cv-dark-none) .markdown-source-view:not(.is-live-preview),
@@ -481,21 +476,6 @@ body.theme-light.cv-use-overrides .markdown-rendered p > br {
     margin-top: calc(var(--active-line-pad-top, 0em) + var(--active-line-pad-bottom, 0em));
 }
 
-body.theme-dark:not(.cv-dark-none) .markdown-source-view.mod-cm6 .cm-line:not(.HyperMD-header, .HyperMD-list-line, .HyperMD-quote, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout),
-body.theme-light:not(.cv-light-none) .markdown-source-view.mod-cm6 .cm-line:not(.HyperMD-header, .HyperMD-list-line, .HyperMD-quote, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout),
-body.theme-dark.cv-use-overrides .markdown-source-view.mod-cm6 .cm-line:not(.HyperMD-header, .HyperMD-list-line, .HyperMD-quote, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout),
-body.theme-light.cv-use-overrides .markdown-source-view.mod-cm6 .cm-line:not(.HyperMD-header, .HyperMD-list-line, .HyperMD-quote, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout) {
-    text-indent: var(--active-indent, 0);
-}
-
-body.theme-dark:not(.cv-dark-none) .markdown-source-view.mod-cm6 .cm-line:not(.HyperMD-header, .HyperMD-list-line, .HyperMD-quote, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout),
-body.theme-light:not(.cv-light-none) .markdown-source-view.mod-cm6 .cm-line:not(.HyperMD-header, .HyperMD-list-line, .HyperMD-quote, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout),
-body.theme-dark.cv-use-overrides .markdown-source-view.mod-cm6 .cm-line:not(.HyperMD-header, .HyperMD-list-line, .HyperMD-quote, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout),
-body.theme-light.cv-use-overrides .markdown-source-view.mod-cm6 .cm-line:not(.HyperMD-header, .HyperMD-list-line, .HyperMD-quote, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout) {
-    padding-top: var(--active-line-pad-top, 0em);
-    padding-bottom: var(--active-line-pad-bottom, 0em);
-}
-
 body.theme-dark:not(.cv-dark-none) .markdown-rendered p,
 body.theme-light:not(.cv-light-none) .markdown-rendered p,
 body.theme-dark.cv-use-overrides .markdown-rendered p,
@@ -509,7 +489,7 @@ body.theme-light.cv-use-overrides .markdown-source-view.mod-cm6 .cm-line:not(.Hy
 
 :is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides) .markdown-source-view.mod-cm6 .cm-table-widget .cm-line:not(.HyperMD-codeblock),
 :is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides) .markdown-rendered table p {
-    text-indent: 0;
+    --cv-paragraph-indent: 0;
     padding-top: 0;
     padding-bottom: 0;
     text-align: inherit;
@@ -835,7 +815,8 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     width: 1px;
     height: 1px;
     overflow: hidden;
-    clip-path: inset(50%);
+    opacity: 0;
+    pointer-events: none;
     white-space: nowrap;
 }
 
@@ -1118,6 +1099,10 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     font-size: calc(var(--theme-font-size, 1rem) * 0.75);
 }
 
+.cv-panel-preset-preview.cv-preset-probe {
+    display: none;
+}
+
 .cv-panel-preview-heading {
     color: var(--theme-header, var(--h1-color, var(--text-normal)));
     font-size: calc(1.618em * var(--theme-heading-scale, 1));
@@ -1197,16 +1182,16 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     min-height: 26px;
 }
 
-.cv-panel-row:has(.cv-panel-seg-group) {
+.cv-panel-segmented-row {
     flex-wrap: wrap;
     row-gap: 6px;
 }
 
-.cv-panel-row:has(.cv-panel-seg-group) > .cv-panel-label-wrap {
+.cv-panel-segmented-row > .cv-panel-label-wrap {
     flex: 1 0 auto;
 }
 
-.cv-panel-row:has(.cv-panel-seg-group) > .cv-panel-seg-group {
+.cv-panel-segmented-row > .cv-panel-seg-group {
     margin-inline-start: auto;
 }
 
@@ -1418,7 +1403,7 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
     border-block-end: 0;
 }
 
-.cv-panel > .cv-panel-section:last-child:has(> .cv-panel-disclosure[open]) {
+.cv-panel > .cv-panel-section[data-open]:last-child {
     min-block-size: calc(100% - var(--cv-sticky-offset, 48px));
 }
 
@@ -1925,13 +1910,13 @@ body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) t
 }
 
 @container cv-panel (max-width: 280px) {
-    .cv-panel-row:has(.cv-panel-select-host):not(.cv-panel-preset-picker) {
+    .cv-panel-select-row {
         flex-direction: column;
         align-items: stretch;
         gap: 4px;
     }
 
-    .cv-panel-row:has(.cv-panel-select-host):not(.cv-panel-preset-picker) .cv-panel-select-host {
+    .cv-panel-select-row .cv-panel-select-host {
         flex: none;
         width: 100%;
     }

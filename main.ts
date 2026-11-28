@@ -492,8 +492,7 @@ export default class CustomVisualsPlugin extends Plugin {
   private factoryValues(id: string, mode: ColorMode): PresetValues {
     const values: PresetValues = structuredClone(DEFAULT_PRESET_VALUES);
     if (id === obsidianPreset(mode)) return values;
-    const probe = document.body.createDiv({ cls: `cv-panel-preset-preview ${id}` });
-    probe.style.display = "none";
+    const probe = document.body.createDiv({ cls: `cv-panel-preset-preview cv-preset-probe ${id}` });
     const style = getComputedStyle(probe);
     for (const [key, token] of PRESET_VARIABLES) {
       const value = style.getPropertyValue(`--theme-${token}`).trim();
@@ -1239,7 +1238,7 @@ class CustomVisualsSidePanelView extends ItemView {
       set: (v: string) => void,
       defVal: string
     ) => {
-      const row = parent.createDiv({ cls: "cv-panel-row" });
+      const row = parent.createDiv({ cls: "cv-panel-row cv-panel-select-row" });
       const lblWrap = row.createDiv({ cls: "cv-panel-label-wrap" });
       const dot = lblWrap.createSpan({ cls: "cv-panel-override-dot" });
       appendSettingIcon(lblWrap, label);
@@ -1273,7 +1272,7 @@ class CustomVisualsSidePanelView extends ItemView {
       set: (v: string) => void,
       defVal: string
     ) => {
-      const row = parent.createDiv({ cls: "cv-panel-row" });
+      const row = parent.createDiv({ cls: "cv-panel-row cv-panel-segmented-row" });
       const lblWrap = row.createDiv({ cls: "cv-panel-label-wrap" });
       const dot = lblWrap.createSpan({ cls: "cv-panel-override-dot" });
       appendSettingIcon(lblWrap, label);
@@ -1441,7 +1440,8 @@ class CustomVisualsSidePanelView extends ItemView {
     ): HTMLElement => {
       const section = container.createDiv({ cls: "cv-panel-section" });
       const details = section.createEl("details", { cls: "cv-panel-disclosure" });
-      if (this.openSections[id]) details.open = true;
+      details.open = Boolean(this.openSections[id]);
+      section.toggleAttribute("data-open", details.open);
       const summary = details.createEl("summary");
       const caption = summary.createSpan({ cls: "cv-panel-section-caption" });
       setIcon(caption.createSpan({ cls: "cv-panel-label-icon", attr: { "aria-hidden": "true" } }), icon);
@@ -1471,6 +1471,7 @@ class CustomVisualsSidePanelView extends ItemView {
         if (!container.contains(section)) return;
         const wasOpen = this.openSections[id];
         this.openSections[id] = details.open;
+        section.toggleAttribute("data-open", details.open);
         if (wasOpen !== details.open) this.plugin.saveEditorSections(this.openSections);
         if (section !== container.lastElementChild) return;
         if (!details.open) this.stopSectionReveal?.();

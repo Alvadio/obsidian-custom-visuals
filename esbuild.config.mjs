@@ -1,11 +1,13 @@
 import esbuild from "esbuild";
 import process from "process";
+import { disableReactScriptResources } from "./disable-react-script-resources.mjs";
 
 const prod = process.argv[2] === "production";
 
 const context = await esbuild.context({
   entryPoints: ["main.ts"],
   bundle: true,
+  plugins: [disableReactScriptResources],
   external: ["obsidian", "electron", "@codemirror/*"],
   format: "cjs",
   target: "es2020",
