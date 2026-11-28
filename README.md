@@ -60,7 +60,9 @@ npm run build    # type-check + production bundle -> main.js
 
 ## Support
 
-If you find Custom Visuals useful, you can support its development on [Buy Me a Coffee](https://buymeacoffee.com/alvadio).
+If you find Custom Visuals useful, consider supporting its development:
+
+<a href="https://buymeacoffee.com/alvadio" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="41" width="174"></a>
 
 ## License
 
