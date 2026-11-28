@@ -2,6 +2,18 @@
 
 All notable changes to **Custom Visuals for Obsidian** are documented in this file.
 
+## [1.1.2] - 2026-11-28
+
+### Fixed
+
+- **Blockquote indentation.** Live Preview and Source mode now apply First-Line Indent to the first line of a blockquote paragraph, with wrapped and continued lines aligned to the quote margin.
+- **Editor typography.** Inline code in headings now follows the same Code Size setting as Reading view. Body Font Size and Paragraph Space apply in Live Preview, and bold, italic, code, and links retain their preset colors inside editor blockquotes.
+- **Presets across windows.** The sidebar waits for preset styles at startup, and preset changes stay in sync across the main window and popouts. Theme Default fonts and Obsidian Default color swatches follow the active theme.
+
+### Changed
+
+- The README now uses **custom presets** consistently and focuses on the Obsidian sidebar. The repository and plugin bundle include license notices for bundled libraries.
+
 ## [1.1.1] - 2026-11-28
 
 ### Fixed

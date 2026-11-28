@@ -1,9 +1,11 @@
 import { App, ItemView, Modal, Notice, Plugin, PluginSettingTab, Setting, WorkspaceLeaf, setIcon } from "obsidian";
+import { ViewPlugin } from "@codemirror/view";
 import { LineHeightIcon, WidthIcon } from "@radix-ui/react-icons";
 import { createElement, type ReactNode, type ReactPortal } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { Select, SliderField, Switch } from "./ui/controls";
+import { QuoteIndent } from "./quote-indent";
 
 
 const VIEW_TYPE_CUSTOM_VISUALS = "custom-visuals-panel";
@@ -105,14 +107,14 @@ const TABLE_VERTICAL_AUTO = "cv-td-valign-default";
 
 const DEFAULT_PRESET_VALUES: PresetValues = {
 
-  overrideStrong: { light: "#1E293B", dark: "#FFB86C" },
-  overrideEm: { light: "#0F766E", dark: "#F2FA8C" },
-  overrideCode: { light: "#0369A1", dark: "#4FFA7B" },
-  overrideCodeBg: { light: "#E6EFF5", dark: "#282A36" },
-  overrideLink: { light: "#0284C7", dark: "#FF79C6" },
-  overrideLinkHover: { light: "#0369A1", dark: "#FF92D0" },
-  overrideLinkUnresolved: { light: "#5B8299", dark: "#BD93F9" },
-  overrideHeader: { light: "#0F172A", dark: "#99C7D1" },
+  overrideStrong: { light: "#222222", dark: "#DADADA" },
+  overrideEm: { light: "#222222", dark: "#DADADA" },
+  overrideCode: { light: "#222222", dark: "#DADADA" },
+  overrideCodeBg: { light: "#FAFAFA", dark: "#242424" },
+  overrideLink: { light: "#8A5CF5", dark: "#A68AF9" },
+  overrideLinkHover: { light: "#A68AF9", dark: "#C5B6FC" },
+  overrideLinkUnresolved: { light: "#8A5CF5", dark: "#A68AF9" },
+  overrideHeader: { light: "#222222", dark: "#DADADA" },
 
   overrideFontInterface: "initial",
   overrideFontText: "initial",
@@ -123,11 +125,11 @@ const DEFAULT_PRESET_VALUES: PresetValues = {
   overrideIndent: 0,
   overrideLinePadTop: 0,
   overrideLinePadBottom: 0,
-  overrideLineHeight: 1.6,
+  overrideLineHeight: 1.5,
   overrideLineWidth: 700,
   overrideFontSize: 16,
   overrideTextAlign: "initial",
-  overrideListSpacing: 0.1,
+  overrideListSpacing: 0.075,
   overrideSublistSpacing: 0.075,
   overrideHeadingSpacing: 2.5,
   overrideHeadingScale: 1,
@@ -168,7 +170,7 @@ const DEFAULT_SETTINGS: CustomVisualsSettings = {
 
 const presetKeys = Object.keys(DEFAULT_PRESET_VALUES) as (keyof PresetValues)[];
 const paletteKey = (mode: ColorMode) => mode === "dark" ? "darkPalette" : "lightPalette";
-const colorMode = (): ColorMode => activeDocument.body.classList.contains("theme-dark") ? "dark" : "light";
+const colorMode = (doc: Document = activeDocument): ColorMode => doc.body.classList.contains("theme-dark") ? "dark" : "light";
 const obsidianPreset = (mode: ColorMode) => `cv-${mode}-none`;
 
 const editedSuffix = "::edited";
@@ -353,11 +355,24 @@ const PRESET_VARIABLES: [keyof PresetValues, string, string?][] = [
 ];
 
 const INITIAL_PRESET_VALUES: Partial<Record<keyof PresetValues, string>> = {
-  overrideFontInterface: "var(--font-interface-theme, var(--font-default))",
-  overrideFontText: "var(--font-text-theme, var(--font-default))",
-  overrideFontMonospace: "var(--font-monospace-theme, var(--font-monospace-default))",
+  overrideFontInterface: "var(--font-interface-override), var(--font-interface-theme), var(--default-font, '??'), var(--font-default)",
+  overrideFontText: "var(--font-text-override), var(--font-text-theme), var(--font-default)",
+  overrideFontMonospace: "var(--font-monospace-override), var(--font-monospace-theme), var(--font-monospace-default)",
   overrideTextAlign: "start",
 };
+
+function cssColorToHex(doc: Document, expr: string, fallback: string): string {
+  const probe = doc.body.createDiv();
+  probe.style.display = "none";
+  probe.style.color = expr;
+  const resolved = (doc.defaultView ?? activeWindow).getComputedStyle(probe).color;
+  probe.remove();
+  const match = resolved.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)$/i);
+  if (!match) return fallback;
+  if (match[4] !== undefined && Number.parseFloat(match[4]) === 0) return fallback;
+  const toHex = (n: string) => Number.parseInt(n, 10).toString(16).padStart(2, "0");
+  return `#${toHex(match[1])}${toHex(match[2])}${toHex(match[3])}`.toUpperCase();
+}
 
 function presetCssValue(key: keyof PresetValues, value: PresetValues[keyof PresetValues], mode: ColorMode, unit: string): string {
   if (value === "initial") return INITIAL_PRESET_VALUES[key] ?? value;
@@ -380,9 +395,30 @@ export default class CustomVisualsPlugin extends Plugin {
   private stylesReady = false;
   private activeUnfoldObserver: MutationObserver | null = null;
   private activeUnfoldTimer: number | null = null;
+  private styledDocuments = new Set<Document>();
+
+  private mainDocument(): Document {
+    return this.app.workspace.containerEl.ownerDocument;
+  }
+
+  private targetDocuments(): Document[] {
+    const docs = new Set<Document>([this.mainDocument(), activeDocument]);
+    this.app.workspace.iterateAllLeaves((leaf) => {
+      docs.add(leaf.view.containerEl.ownerDocument);
+    });
+    for (const doc of Array.from(this.styledDocuments)) {
+      if (!doc.defaultView || doc.defaultView.closed) {
+        this.styledDocuments.delete(doc);
+      } else {
+        docs.add(doc);
+      }
+    }
+    return [...docs];
+  }
 
   async onload() {
     await this.loadSettings();
+    this.registerEditorExtension(ViewPlugin.fromClass(QuoteIndent));
 
     this.registerView(
       VIEW_TYPE_CUSTOM_VISUALS,
@@ -404,23 +440,78 @@ export default class CustomVisualsPlugin extends Plugin {
     // Re-sync themed color overrides whenever Obsidian switches dark/light mode
     this.registerEvent(
       this.app.workspace.on("css-change", () => {
+        const mode = colorMode(this.mainDocument());
         if (!this.stylesReady && this.areThemeStylesLoaded()) {
-          this.openPreset(colorMode());
-        } else if (this.workingMode === colorMode()) {
+          this.openPreset(mode);
+        } else if (this.workingMode === mode) {
           this.rememberDraft();
-          this.openPreset(colorMode());
+          this.openPreset(mode);
         }
         this.applySettings();
         this.refreshOpenPanel();
       })
     );
 
-    this.app.workspace.onLayoutReady(() => {
-      if (this.stylesReady || !this.areThemeStylesLoaded()) return;
-      this.openPreset(colorMode());
+    // Obsidian may toggle body.theme-dark / body.theme-light after emitting css-change.
+    const themeObserver = new MutationObserver(() => {
+      if (this.workingMode === colorMode(this.mainDocument())) return;
       this.applySettings();
       this.refreshOpenPanel();
     });
+    themeObserver.observe(this.mainDocument().body, { attributes: true, attributeFilter: ["class"] });
+    this.register(() => themeObserver.disconnect());
+
+    this.registerEvent(
+      this.app.workspace.on("window-open", (_win, win) => {
+        this.styledDocuments.add(win.document);
+        this.applySettings();
+      })
+    );
+    this.registerEvent(
+      this.app.workspace.on("window-close", (_win, win) => {
+        this.styledDocuments.delete(win.document);
+      })
+    );
+
+    const syncWhenStylesReady = () => {
+      if (this.stylesReady || !this.areThemeStylesLoaded()) return false;
+      this.openPreset(colorMode(this.mainDocument()));
+      this.applySettings();
+      this.refreshOpenPanel();
+      return true;
+    };
+
+    this.app.workspace.onLayoutReady(() => {
+      syncWhenStylesReady();
+    });
+
+    if (!this.stylesReady) {
+      const doc = this.mainDocument();
+      const win = doc.defaultView ?? activeWindow;
+      let timerId: number | null = null;
+      const stop = () => {
+        headObserver.disconnect();
+        if (timerId !== null) {
+          win.clearTimeout(timerId);
+          timerId = null;
+        }
+      };
+      const check = () => {
+        if (syncWhenStylesReady()) stop();
+      };
+      const headObserver = new MutationObserver(check);
+      headObserver.observe(doc.head, { childList: true, subtree: true });
+      let attempts = 0;
+      const poll = () => {
+        if (syncWhenStylesReady() || ++attempts >= 20) {
+          stop();
+          return;
+        }
+        timerId = win.setTimeout(poll, 50);
+      };
+      win.requestAnimationFrame(poll);
+      this.register(stop);
+    }
 
     // Reveal animation in Edit mode only for lines added right after clicking a collapsed fold trigger
     this.registerDomEvent(this.app.workspace.containerEl, "pointerdown", (event) => {
@@ -468,6 +559,7 @@ export default class CustomVisualsPlugin extends Plugin {
   onunload() {
     this.stopUnfoldObserver();
     this.clearBodyState();
+    this.styledDocuments.clear();
   }
 
   async activateSidePanel() {
@@ -555,9 +647,26 @@ export default class CustomVisualsPlugin extends Plugin {
 
   private factoryValues(id: string, mode: ColorMode): PresetValues {
     const values: PresetValues = structuredClone(DEFAULT_PRESET_VALUES);
-    if (id === obsidianPreset(mode)) return values;
-    const probe = activeDocument.body.createDiv({ cls: `cv-panel-preset-preview cv-preset-probe ${id}` });
-    const style = getComputedStyle(probe);
+    const doc = this.mainDocument();
+    if (id === obsidianPreset(mode)) {
+      if (mode === colorMode(doc)) {
+        const textNormal = cssColorToHex(doc, "var(--text-normal)", values.overrideStrong[mode]);
+        values.overrideStrong[mode] = textNormal;
+        values.overrideEm[mode] = textNormal;
+        values.overrideCode[mode] = textNormal;
+        values.overrideHeader[mode] = textNormal;
+        values.overrideCodeBg[mode] = cssColorToHex(doc, "var(--background-primary-alt)", values.overrideCodeBg[mode]);
+        const accent = cssColorToHex(doc, "var(--text-accent)", values.overrideLink[mode]);
+        values.overrideLink[mode] = accent;
+        values.overrideLinkUnresolved[mode] = accent;
+        values.overrideLinkHover[mode] = cssColorToHex(doc, "var(--text-accent-hover)", values.overrideLinkHover[mode]);
+        const bodyFontSize = Number.parseFloat((doc.defaultView ?? activeWindow).getComputedStyle(doc.body).getPropertyValue("--font-text-size"));
+        if (Number.isFinite(bodyFontSize) && bodyFontSize > 0) values.overrideFontSize = bodyFontSize;
+      }
+      return values;
+    }
+    const probe = doc.body.createDiv({ cls: `cv-panel-preset-preview cv-preset-probe ${id}` });
+    const style = (doc.defaultView ?? activeWindow).getComputedStyle(probe);
     for (const [key, token] of PRESET_VARIABLES) {
       const value = style.getPropertyValue(`--theme-${token}`).trim();
       if (!value) continue;
@@ -575,15 +684,16 @@ export default class CustomVisualsPlugin extends Plugin {
   }
 
   private areThemeStylesLoaded(): boolean {
-    const probe = activeDocument.body.createDiv({ cls: "cv-panel-preset-preview cv-preset-probe cv-dark-dracula" });
-    const loaded = Boolean(getComputedStyle(probe).getPropertyValue("--theme-strong").trim());
+    const doc = this.mainDocument();
+    const probe = doc.body.createDiv({ cls: "cv-panel-preset-preview cv-preset-probe cv-dark-dracula" });
+    const loaded = Boolean((doc.defaultView ?? activeWindow).getComputedStyle(probe).getPropertyValue("--theme-strong").trim());
     probe.remove();
     return loaded;
   }
 
   ensureThemeBaseline() {
     if (this.stylesReady || !this.areThemeStylesLoaded()) return;
-    this.openPreset(colorMode());
+    this.openPreset(colorMode(this.mainDocument()));
     this.applySettings();
   }
 
@@ -947,23 +1057,25 @@ export default class CustomVisualsPlugin extends Plugin {
   }
 
   private clearBodyState() {
-    const body = activeDocument.body;
-    Array.from(body.classList)
-      .filter((cls) => cls.startsWith("cv-"))
-      .forEach((cls) => body.classList.remove(cls));
+    for (const doc of new Set([...this.styledDocuments, ...this.targetDocuments()])) {
+      if (doc.defaultView?.closed) continue;
+      const body = doc.body;
+      Array.from(body.classList)
+        .filter((cls) => cls.startsWith("cv-"))
+        .forEach((cls) => body.classList.remove(cls));
 
-    body.style.removeProperty("--cv-fold-duration");
-    for (const [, token] of PRESET_VARIABLES) {
-      body.style.removeProperty(`--override-${token}`);
+      body.style.removeProperty("--cv-fold-duration");
+      for (const [, token] of PRESET_VARIABLES) {
+        body.style.removeProperty(`--override-${token}`);
+      }
     }
   }
 
   applySettings() {
     this.clearBodyState();
 
-    const body = activeDocument.body;
     const s = this.settings;
-    const mode = colorMode();
+    const mode = colorMode(this.mainDocument());
     if (this.workingMode !== mode) {
       this.rememberDraft();
       this.openPreset(mode);
@@ -971,34 +1083,66 @@ export default class CustomVisualsPlugin extends Plugin {
       s.useOverrides = this.editorState(id)?.visible ?? isEditedPreset(id);
     }
 
-    body.classList.add(this.basePreset(s.darkPalette), this.basePreset(s.lightPalette));
-    body.style.setProperty("--cv-fold-duration", `${s.foldDuration}ms`);
-
     const patch = this.effectivePatch();
     for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_CUSTOM_VISUALS)) {
       if (leaf.view instanceof CustomVisualsSidePanelView) leaf.view.syncPresetPreview();
     }
-    if (!Object.keys(patch).length) return;
 
-    body.classList.add("cv-use-overrides", s.overrideLinkStyle);
+    const darkCls = this.basePreset(s.darkPalette);
+    const lightCls = this.basePreset(s.lightPalette);
+    const foldDuration = `${s.foldDuration}ms`;
+    const hasPatch = Object.keys(patch).length > 0;
 
-    if (s.tableCellHalign !== TABLE_HORIZONTAL_AUTO || s.tableCellValign !== TABLE_VERTICAL_AUTO) {
-      body.classList.add("cv-table-align-style", s.tableCellHalign, s.tableCellValign);
-    }
-    if (s.tableHeaderStyle) {
-      body.classList.add("cv-table-header-style", s.tableHeaderHalign, s.tableHeaderValign);
-      if (s.tableHeaderUppercase) body.classList.add("cv-table-header-uppercase");
-    }
-    if (s.tableFirstcolStyle) {
-      body.classList.add("cv-table-firstcol-style", s.tableFirstcolHalign, s.tableFirstcolValign);
-    }
-    if (s.tableStriped) body.classList.add("cv-table-striped");
-    if (s.tableHover) body.classList.add("cv-table-hover");
+    for (const doc of this.targetDocuments()) {
+      this.styledDocuments.add(doc);
+      const body = doc.body;
+      body.classList.add(darkCls, lightCls);
+      body.style.setProperty("--cv-fold-duration", foldDuration);
+      if (!hasPatch) continue;
 
-    for (const [key, token, unit = ""] of PRESET_VARIABLES) {
-      const value = patch[key];
-      if (value !== undefined) {
-        body.style.setProperty(`--override-${token}`, presetCssValue(key, value, mode, unit));
+      body.classList.add("cv-use-overrides", s.overrideLinkStyle);
+
+      if (patch.overrideFontSize !== undefined) body.classList.add("cv-override-font-size");
+      if (patch.overrideLinkUnresolved !== undefined || patch.overrideLink !== undefined) {
+        body.classList.add("cv-override-link-unresolved");
+      }
+      if (patch.overrideIndent !== undefined || patch.overrideLinePadTop !== undefined || patch.overrideLinePadBottom !== undefined) {
+        body.classList.add("cv-override-paragraph-box");
+      }
+      if (patch.overrideLinePadTop !== undefined || patch.overrideLinePadBottom !== undefined) {
+        body.classList.add("cv-override-line-pad");
+      }
+      if (patch.overrideListSpacing !== undefined || patch.overrideSublistSpacing !== undefined) {
+        body.classList.add("cv-override-lists");
+      }
+      if (patch.overrideSublistSpacing !== undefined) body.classList.add("cv-override-sublist");
+      if (patch.overridePSpacing !== undefined) body.classList.add("cv-override-p-spacing");
+      if (patch.overrideHeadingSpacing !== undefined || patch.overridePSpacing !== undefined) {
+        body.classList.add("cv-override-heading-spacing");
+      }
+      if (patch.overrideCodeSize !== undefined || patch.overrideHeadingScale !== undefined || patch.overrideCodeBg !== undefined) {
+        body.classList.add("cv-override-heading-code");
+      }
+      if (patch.overrideTextAlign !== undefined) body.classList.add("cv-override-text-align");
+
+      if (s.tableCellHalign !== TABLE_HORIZONTAL_AUTO || s.tableCellValign !== TABLE_VERTICAL_AUTO) {
+        body.classList.add("cv-table-align-style", s.tableCellHalign, s.tableCellValign);
+      }
+      if (s.tableHeaderStyle) {
+        body.classList.add("cv-table-header-style", s.tableHeaderHalign, s.tableHeaderValign);
+        if (s.tableHeaderUppercase) body.classList.add("cv-table-header-uppercase");
+      }
+      if (s.tableFirstcolStyle) {
+        body.classList.add("cv-table-firstcol-style", s.tableFirstcolHalign, s.tableFirstcolValign);
+      }
+      if (s.tableStriped) body.classList.add("cv-table-striped");
+      if (s.tableHover) body.classList.add("cv-table-hover");
+
+      for (const [key, token, unit = ""] of PRESET_VARIABLES) {
+        const value = patch[key];
+        if (value !== undefined) {
+          body.style.setProperty(`--override-${token}`, presetCssValue(key, value, mode, unit));
+        }
       }
     }
   }
@@ -1184,7 +1328,7 @@ class CustomVisualsSidePanelView extends ItemView {
     const s = this.plugin.settings;
     container.style.setProperty("--cv-fold-duration", `${s.foldDuration}ms`);
     const d = this.plugin.currentBaseline();
-    const isDark = activeDocument.body.classList.contains("theme-dark");
+    const isDark = this.contentEl.ownerDocument.body.classList.contains("theme-dark");
     const modeKey = isDark ? "dark" : "light";
     const selectedPreset = s[paletteKey(modeKey)];
     if (selectedPreset !== this.renderedPreset) {
