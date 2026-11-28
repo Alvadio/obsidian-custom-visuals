@@ -1,7 +1,7 @@
 {
   "name": "custom-visuals",
   "version": "1.1.1",
-  "description": "Customize colors, fonts, reading layout, and tables from a live sidebar with built-in dark/light presets and saved custom themes.",
+  "description": "Customize colors, fonts, reading layout, and tables on stock Obsidian from a live sidebar with built-in and custom dark/light presets.",
   "main": "main.js",
   "scripts": {
     "dev": "node esbuild.config.mjs",

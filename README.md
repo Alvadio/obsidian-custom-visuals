@@ -1,6 +1,6 @@
 # Custom Visuals for Obsidian
 
-Style stock Obsidian from an instant live sidebar with curated dark/light presets and saved custom presets — without installing a complex community theme or digging through nested settings menus.
+Style stock Obsidian from an instant live sidebar with curated and custom dark/light presets — without installing a complex community theme or digging through nested settings menus.
 
 Designed for Obsidian's Default theme, Custom Visuals lets you preview and fine-tune colors, fonts, reading layout, and tables right next to your notes while keeping **Obsidian Default** completely untouched whenever you switch back.
 
