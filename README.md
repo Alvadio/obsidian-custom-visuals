@@ -4,7 +4,7 @@
 
 > **Custom Visuals doesn't re-skin Obsidian; it puts a reversible optical lens over stock Obsidian so your notes fit your eyes without handing the keys of your workspace to a theme.**
 
-Preview adjustments live beside your note across Reading view and Live Preview, keep separate Dark and Light presets with non-destructive drafts, and return to an untouched **Obsidian Default** in one click.
+Preview every tweak live beside your note across Reading view and Live Preview, save as many Dark and Light presets as you like without altering built-ins, and return to an untouched **Obsidian Default** in one click.
 
 [Repository](https://github.com/Alvadio/obsidian-custom-visuals) · [Changelog](https://github.com/Alvadio/obsidian-custom-visuals/blob/main/CHANGELOG.md) · [Community plugin](https://obsidian.md/plugins?id=custom-visuals) · [Features](#features) · [Presets](#built-in-presets) · [Installation](#installation) · [Support](#support)
 
