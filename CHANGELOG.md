@@ -2,6 +2,21 @@
 
 All notable changes to **Custom Visuals for Obsidian** are documented in this file.
 
+## [1.1.4] - 2026-11-30
+
+### Fixed
+
+- **Settings after reset.** Preset actions, fold animation, and local-font controls continue reading and editing the active settings after a reset.
+- **Preset actions across windows.** Preset selection, editing, and reset consistently follow the main window's color mode when a popout is active.
+- **Editor caret alignment.** Leading spaces and list markers keep the caret aligned with the displayed text when first-line indentation is enabled.
+- **Popout cleanup.** Fold-animation timers are cancelled in the window that created them, and queued editor measurements cannot restore styling after unload.
+
+### Changed
+
+- Split plugin logic and stylesheet sources into focused modules while preserving saved settings, preset IDs, drafts, and import/export formats.
+- Replaced relational CSS selectors with content markers for quote indentation and heading-code spacing, with cleanup when the plugin unloads.
+- Added automated coverage for migrations, save ordering, real browser controls, editor styling, and plugin lifecycle, plus build and artifact checks in CI.
+
 ## [1.1.3] - 2026-11-28
 
 - Updated the plugin description to meet Community Plugins directory requirements.
