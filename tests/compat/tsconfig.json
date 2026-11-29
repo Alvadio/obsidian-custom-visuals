@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "paths": { "obsidian": ["node_modules/obsidian-legacy"] }
+  },
+  "include": ["../../**/*.ts", "../../**/*.tsx"],
+  "exclude": ["../../node_modules", "../**"]
+}

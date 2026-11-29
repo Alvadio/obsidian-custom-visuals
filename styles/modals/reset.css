@@ -1,0 +1,32 @@
+.cv-panel-reset-popover {
+    inset: min(var(--cv-popover-top, 8px), max(8px, 100dvh - 170px)) var(--cv-popover-right, 8px) auto auto;
+    box-sizing: border-box;
+    width: min(272px, calc(100% - 16px));
+    margin: 0;
+    padding: 12px;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: var(--radius-m);
+    background: var(--background-primary);
+    color: var(--text-normal);
+    box-shadow: var(--shadow-s);
+}
+
+.cv-panel-reset-title {
+    display: block;
+    font-size: var(--font-ui-small);
+    font-weight: 600;
+}
+
+.cv-panel-reset-popover p,
+.cv-panel-reset-modal p {
+    margin: 4px 0 12px;
+    color: var(--text-muted);
+    font-size: var(--font-ui-small);
+}
+
+.cv-panel-reset-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+

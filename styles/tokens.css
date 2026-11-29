@@ -1,0 +1,84 @@
+/* ==========================================
+   3. LAYER RESOLUTION: THEME vs. MANUAL OVERRIDES
+   ========================================== */
+body:not(.cv-use-overrides) {
+    --active-strong: var(--theme-strong);
+    --active-em: var(--theme-em);
+    --active-code: var(--theme-code);
+    --active-code-bg: var(--theme-code-bg);
+    --active-link: var(--theme-link);
+    --active-link-hover: var(--theme-link-hover);
+    --active-link-unresolved: var(--theme-link-unresolved);
+    --active-header: var(--theme-header);
+    --active-font-interface: var(--theme-font-interface);
+    --active-font-text: var(--theme-font-text);
+    --active-font-monospace: var(--theme-font-monospace);
+    --active-code-size: var(--theme-code-size);
+    --active-p-spacing: var(--theme-p-spacing);
+    --active-indent: var(--theme-indent);
+    --active-line-pad-top: var(--theme-line-pad-top);
+    --active-line-pad-bottom: var(--theme-line-pad-bottom);
+    --active-line-height: var(--theme-line-height);
+    --active-line-width: var(--theme-line-width);
+    --active-font-size: var(--theme-font-size);
+    --active-text-align: var(--theme-text-align);
+    --active-list-spacing: var(--theme-list-spacing);
+    --active-sublist-spacing: var(--theme-sublist-spacing);
+    --active-heading-spacing: var(--theme-heading-spacing);
+    --active-heading-scale: var(--theme-heading-scale);
+    --active-link-decoration: var(--theme-link-decoration);
+    --active-link-decoration-hover: var(--theme-link-decoration-hover);
+    --active-table-header-bg: var(--theme-table-header-bg);
+    --active-table-header-color: var(--theme-table-header-color);
+    --active-table-firstcol-bg: var(--theme-table-firstcol-bg);
+    --active-table-firstcol-color: var(--theme-table-firstcol-color);
+}
+
+body.cv-use-overrides {
+    --active-strong: var(--override-strong, var(--theme-strong));
+    --active-em: var(--override-em, var(--theme-em));
+    --active-code: var(--override-code, var(--theme-code));
+    --active-code-bg: var(--override-code-bg, var(--theme-code-bg));
+    --active-link: var(--override-link, var(--theme-link));
+    --active-link-hover: var(--override-link-hover, var(--theme-link-hover));
+    --active-link-unresolved: var(--override-link-unresolved, var(--theme-link-unresolved));
+    --active-header: var(--override-header, var(--theme-header));
+    --active-font-interface: var(--override-font-interface, var(--theme-font-interface));
+    --active-font-text: var(--override-font-text, var(--theme-font-text));
+    --active-font-monospace: var(--override-font-monospace, var(--theme-font-monospace));
+    --active-code-size: var(--override-code-size, var(--theme-code-size));
+    --active-p-spacing: var(--override-p-spacing, var(--theme-p-spacing));
+    --active-indent: var(--override-indent, var(--theme-indent));
+    --active-line-pad-top: var(--override-line-pad-top, var(--theme-line-pad-top));
+    --active-line-pad-bottom: var(--override-line-pad-bottom, var(--theme-line-pad-bottom));
+    --active-line-height: var(--override-line-height, var(--theme-line-height));
+    --active-line-width: var(--override-line-width, var(--theme-line-width));
+    --active-font-size: var(--override-font-size, var(--theme-font-size));
+    --active-text-align: var(--override-text-align, var(--theme-text-align));
+    --active-list-spacing: var(--override-list-spacing, var(--theme-list-spacing));
+    --active-sublist-spacing: var(--override-sublist-spacing, var(--theme-sublist-spacing));
+    --active-heading-spacing: var(--override-heading-spacing, var(--theme-heading-spacing));
+    --active-heading-scale: var(--override-heading-scale, var(--theme-heading-scale));
+    --active-link-decoration: var(--theme-link-decoration);
+    --active-link-decoration-hover: var(--theme-link-decoration-hover);
+    --active-table-header-bg: var(--override-table-header-bg, var(--theme-table-header-bg));
+    --active-table-header-color: var(--override-table-header-color, var(--theme-table-header-color));
+    --active-table-firstcol-bg: var(--override-table-firstcol-bg, var(--theme-table-firstcol-bg));
+    --active-table-firstcol-color: var(--override-table-firstcol-color, var(--theme-table-firstcol-color));
+}
+
+body.cv-use-overrides.cv-link-none {
+    --active-link-decoration: none;
+    --active-link-decoration-hover: none;
+}
+
+body.cv-use-overrides.cv-link-hover {
+    --active-link-decoration: none;
+    --active-link-decoration-hover: underline;
+}
+
+body.cv-use-overrides.cv-link-always {
+    --active-link-decoration: underline;
+    --active-link-decoration-hover: underline;
+}
+

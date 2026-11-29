@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Build, test, and verify artifacts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Locate plugin sources
+        id: layout
+        run: |
+          if [[ -f plugin/package.json ]]; then
+            echo "directory=plugin" >> "$GITHUB_OUTPUT"
+          elif [[ -f package.json ]]; then
+            echo "directory=." >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Plugin package.json was not found."
+            exit 1
+          fi
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: ${{ steps.layout.outputs.directory }}/package-lock.json
+
+      - name: Install locked dependencies
+        working-directory: ${{ steps.layout.outputs.directory }}
+        run: npm ci
+
+      - name: Build production plugin
+        working-directory: ${{ steps.layout.outputs.directory }}
+        run: npm run build
+
+      - name: Run tests
+        working-directory: ${{ steps.layout.outputs.directory }}
+        run: npm test
+
+      - name: Check legacy Obsidian API compatibility
+        working-directory: ${{ steps.layout.outputs.directory }}
+        run: npm run test:compat
+
+      - name: Install browser for interaction tests
+        working-directory: ${{ steps.layout.outputs.directory }}
+        run: npx playwright install --with-deps chromium
+
+      - name: Test real controls in Chromium
+        working-directory: ${{ steps.layout.outputs.directory }}
+        run: npm run test:browser
+
+      - name: Run offline QA
+        working-directory: ${{ steps.layout.outputs.directory }}
+        run: npm run qa:static
+
+      - name: Verify committed release files
+        working-directory: ${{ steps.layout.outputs.directory }}
+        run: |
+          if ! git diff --quiet -- main.js styles.css; then
+            git diff --stat -- main.js styles.css
+            echo "::error::Generated release files are stale. Run npm run build in the plugin source directory and commit main.js and styles.css."
+            exit 1
+          fi

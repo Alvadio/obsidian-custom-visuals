@@ -5,14 +5,23 @@
   "main": "main.js",
   "scripts": {
     "dev": "node esbuild.config.mjs",
-    "build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production"
+    "build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
+    "build:styles": "node build-styles.mjs",
+    "check:styles": "node build-styles.mjs --check",
+    "test": "node tests/run.mjs",
+    "test:browser": "playwright test",
+    "test:compat": "tsc --noEmit --skipLibCheck -p tests/compat/tsconfig.json",
+    "qa:static": "node qa/static.mjs",
+    "qa": "node qa/test-vault-qa.mjs"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.1",
     "@types/node": "^20.11.0",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "esbuild": "^0.28.2",
     "obsidian": "latest",
+    "obsidian-legacy": "npm:obsidian@1.7.2",
     "typescript": "^5.4.0"
   },
   "dependencies": {

@@ -1,0 +1,22 @@
+@container cv-panel (max-width: 275px) {
+    .cv-panel-reset-label {
+        display: none;
+    }
+
+    .cv-panel .cv-panel-icon-btn {
+        padding: 4px 6px;
+    }
+}
+
+@container cv-panel (max-width: 280px) {
+    .cv-panel-select-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+    }
+
+    .cv-panel-select-row .cv-panel-select-host {
+        flex: none;
+        width: 100%;
+    }
+}

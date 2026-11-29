@@ -1,0 +1,159 @@
+/* ==========================================
+   5. SIDE PANEL GUI
+   ========================================== */
+.cv-panel {
+    --cv-panel-inset: 12px;
+    --cv-control-surface: var(--background-primary-alt);
+    --cv-control-radius: var(--radius-m);
+    box-sizing: border-box;
+    container: cv-panel / inline-size;
+    min-block-size: 0;
+    overflow: auto;
+    scroll-padding-block-start: calc(var(--cv-sticky-offset, 48px) + 44px);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    font-size: var(--font-ui-small);
+}
+
+.cv-panel,
+.workspace-leaf-content .view-content.cv-panel {
+    padding: 0 var(--cv-panel-inset) max(24px, var(--safe-area-inset-bottom, 0px));
+}
+
+.cv-panel > * {
+    flex: none;
+}
+
+.cv-panel-header {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-inline: calc(-1 * var(--cv-panel-inset));
+    padding: 12px var(--cv-panel-inset) 13px;
+    background: var(--background-secondary, var(--background-primary));
+}
+
+.cv-panel-header::after {
+    position: absolute;
+    inset-inline: var(--cv-panel-inset);
+    inset-block-end: 0;
+    border-block-end: 1px solid var(--background-modifier-border);
+    content: "";
+}
+
+@keyframes cv-header-fade {
+    from {
+        opacity: 1;
+        transform: translateY(0);
+    }
+    to {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: scroll()) {
+        .cv-panel-header {
+            animation: cv-header-fade linear both;
+            animation-timeline: scroll(nearest block);
+            animation-range: 0px 56px;
+        }
+    }
+}
+
+.cv-panel-header-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.cv-panel-title {
+    font-weight: 650;
+    font-size: var(--font-ui-medium);
+    letter-spacing: -0.015em;
+    color: var(--text-normal);
+    white-space: nowrap;
+}
+
+.cv-panel .cv-panel-icon-btn {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    border-radius: var(--radius-s);
+    color: var(--text-muted);
+    cursor: pointer;
+    min-height: 28px;
+    padding: 4px 8px;
+    font-size: var(--font-ui-smaller);
+    font-weight: 500;
+    line-height: 1.2;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.cv-panel .cv-panel-icon-btn .cv-panel-label-icon > svg {
+    width: 13px;
+    height: 13px;
+}
+
+.cv-panel .cv-panel-icon-btn:hover {
+    background: var(--background-modifier-hover);
+    color: var(--text-normal);
+}
+
+.cv-panel-sticky-preset {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 3;
+    margin-block-start: -6px;
+    margin-inline: calc(-1 * var(--cv-panel-inset));
+    padding: 6px var(--cv-panel-inset) 0;
+    background: var(--background-secondary, var(--background-primary));
+}
+
+.cv-panel-preset-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+    white-space: nowrap;
+}
+
+.cv-panel-preset-dot {
+    display: none;
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--interactive-accent);
+}
+
+.cv-panel-preset-dot.cv-panel-preset-option-dot {
+    display: inline-block;
+}
+
+.cv-panel-preset-picker[data-modified] .cv-panel-preset-dot {
+    display: inline-block;
+}
+
+.cv-panel .cv-panel-preset-picker button[hidden] {
+    display: none;
+}
+
+.cv-panel-preset-picker > button {
+    display: grid;
+    place-items: center;
+}
+
+.cv-panel-preset-picker > button svg {
+    width: 14px;
+    height: 14px;
+}

@@ -1,0 +1,172 @@
+/* Toggle-able Table Styling (Alignment, Header, First Column, Zebra Stripes, Row Hover) */
+body.cv-use-overrides.cv-table-align-style.cv-td-halign-left :is(.markdown-rendered, .cm-table-widget) table :is(th, td) {
+    text-align: left;
+}
+
+body.cv-use-overrides.cv-table-align-style.cv-td-halign-center :is(.markdown-rendered, .cm-table-widget) table :is(th, td) {
+    text-align: center;
+}
+
+body.cv-use-overrides.cv-table-align-style.cv-td-halign-right :is(.markdown-rendered, .cm-table-widget) table :is(th, td) {
+    text-align: right;
+}
+
+body.cv-use-overrides.cv-table-align-style.cv-td-halign-justify :is(.markdown-rendered, .cm-table-widget) table :is(th, td) {
+    text-align: justify;
+}
+
+body.cv-use-overrides.cv-table-align-style.cv-td-valign-top :is(.markdown-rendered, .cm-table-widget) table :is(th, td) {
+    vertical-align: top;
+}
+
+body.cv-use-overrides.cv-table-align-style.cv-td-valign-top .cm-table-widget table :is(th, td) > .table-cell-wrapper {
+    align-content: start;
+}
+
+body.cv-use-overrides.cv-table-align-style.cv-td-valign-middle :is(.markdown-rendered, .cm-table-widget) table :is(th, td) {
+    vertical-align: middle;
+}
+
+body.cv-use-overrides.cv-table-align-style.cv-td-valign-middle .cm-table-widget table :is(th, td) > .table-cell-wrapper {
+    align-content: center;
+}
+
+body.cv-use-overrides.cv-table-align-style.cv-td-valign-bottom :is(.markdown-rendered, .cm-table-widget) table :is(th, td) {
+    vertical-align: bottom;
+}
+
+body.cv-use-overrides.cv-table-align-style.cv-td-valign-bottom .cm-table-widget table :is(th, td) > .table-cell-wrapper {
+    align-content: end;
+}
+
+body.cv-use-overrides.cv-table-firstcol-style.cv-fc-halign-left :is(.markdown-rendered, .cm-table-widget) table thead th:where(:first-child) {
+    text-align: left;
+}
+
+body.cv-use-overrides.cv-table-firstcol-style.cv-fc-halign-center :is(.markdown-rendered, .cm-table-widget) table thead th:where(:first-child) {
+    text-align: center;
+}
+
+body.cv-use-overrides.cv-table-firstcol-style.cv-fc-halign-right :is(.markdown-rendered, .cm-table-widget) table thead th:where(:first-child) {
+    text-align: right;
+}
+
+body.theme-light.cv-use-overrides.cv-table-header-style {
+    --cv-th-bg-fallback: #E6EFF5;
+    --cv-th-color-fallback: #0F172A;
+}
+
+body.theme-dark.cv-use-overrides.cv-table-header-style {
+    --cv-th-bg-fallback: #252B37;
+    --cv-th-color-fallback: #E2E8F0;
+}
+
+body.cv-use-overrides.cv-table-header-style :is(.markdown-rendered, .cm-table-widget) table thead th {
+    background-color: var(--active-table-header-bg, var(--cv-th-bg-fallback));
+    color: var(--active-table-header-color, var(--cv-th-color-fallback));
+    font-size: var(--override-table-header-size, 0.9em);
+    border-bottom: 2px solid var(--table-border-color);
+}
+
+body.cv-use-overrides.cv-table-header-style.cv-table-header-uppercase :is(.markdown-rendered, .cm-table-widget) table thead th {
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+body.cv-use-overrides.cv-table-header-style.cv-th-halign-left :is(.markdown-rendered, .cm-table-widget) table thead th {
+    text-align: left;
+}
+
+body.cv-use-overrides.cv-table-header-style.cv-th-halign-center :is(.markdown-rendered, .cm-table-widget) table thead th {
+    text-align: center;
+}
+
+body.cv-use-overrides.cv-table-header-style.cv-th-halign-right :is(.markdown-rendered, .cm-table-widget) table thead th {
+    text-align: right;
+}
+
+body.cv-use-overrides.cv-table-header-style.cv-th-valign-top :is(.markdown-rendered, .cm-table-widget) table thead th {
+    vertical-align: top;
+}
+
+body.cv-use-overrides.cv-table-header-style.cv-th-valign-top .cm-table-widget table thead th > .table-cell-wrapper {
+    align-content: start;
+}
+
+body.cv-use-overrides.cv-table-header-style.cv-th-valign-middle :is(.markdown-rendered, .cm-table-widget) table thead th {
+    vertical-align: middle;
+}
+
+body.cv-use-overrides.cv-table-header-style.cv-th-valign-middle .cm-table-widget table thead th > .table-cell-wrapper {
+    align-content: center;
+}
+
+body.cv-use-overrides.cv-table-header-style.cv-th-valign-bottom :is(.markdown-rendered, .cm-table-widget) table thead th {
+    vertical-align: bottom;
+}
+
+body.cv-use-overrides.cv-table-header-style.cv-th-valign-bottom .cm-table-widget table thead th > .table-cell-wrapper {
+    align-content: end;
+}
+
+body.cv-use-overrides.cv-table-striped :is(.markdown-rendered, .cm-table-widget) table tbody tr:nth-child(even) {
+    background-color: rgba(128, 128, 128, 0.06);
+}
+
+body.theme-light.cv-use-overrides.cv-table-firstcol-style {
+    --cv-fc-bg-fallback: #F1F5F9;
+    --cv-fc-color-fallback: #1E293B;
+}
+
+body.theme-dark.cv-use-overrides.cv-table-firstcol-style {
+    --cv-fc-bg-fallback: #1E242E;
+    --cv-fc-color-fallback: #99C7D1;
+}
+
+body.cv-use-overrides.cv-table-firstcol-style :is(.markdown-rendered, .cm-table-widget) table tbody td:first-child {
+    background-color: var(--active-table-firstcol-bg, var(--cv-fc-bg-fallback));
+    color: var(--active-table-firstcol-color, var(--cv-fc-color-fallback));
+    font-weight: var(--override-table-firstcol-weight, 600);
+    border-inline-end: 2px solid var(--table-border-color);
+}
+
+body.cv-use-overrides.cv-table-firstcol-style.cv-fc-halign-left :is(.markdown-rendered, .cm-table-widget) table tbody td:first-child {
+    text-align: left;
+}
+
+body.cv-use-overrides.cv-table-firstcol-style.cv-fc-halign-center :is(.markdown-rendered, .cm-table-widget) table tbody td:first-child {
+    text-align: center;
+}
+
+body.cv-use-overrides.cv-table-firstcol-style.cv-fc-halign-right :is(.markdown-rendered, .cm-table-widget) table tbody td:first-child {
+    text-align: right;
+}
+
+body.cv-use-overrides.cv-table-firstcol-style.cv-fc-valign-top :is(.markdown-rendered, .cm-table-widget) table tbody td:first-child {
+    vertical-align: top;
+}
+
+body.cv-use-overrides.cv-table-firstcol-style.cv-fc-valign-top .cm-table-widget table tbody td:first-child > .table-cell-wrapper {
+    align-content: start;
+}
+
+body.cv-use-overrides.cv-table-firstcol-style.cv-fc-valign-middle :is(.markdown-rendered, .cm-table-widget) table tbody td:first-child {
+    vertical-align: middle;
+}
+
+body.cv-use-overrides.cv-table-firstcol-style.cv-fc-valign-middle .cm-table-widget table tbody td:first-child > .table-cell-wrapper {
+    align-content: center;
+}
+
+body.cv-use-overrides.cv-table-firstcol-style.cv-fc-valign-bottom :is(.markdown-rendered, .cm-table-widget) table tbody td:first-child {
+    vertical-align: bottom;
+}
+
+body.cv-use-overrides.cv-table-firstcol-style.cv-fc-valign-bottom .cm-table-widget table tbody td:first-child > .table-cell-wrapper {
+    align-content: end;
+}
+
+body.cv-use-overrides.cv-table-hover :is(.markdown-rendered, .cm-table-widget) table tbody tr:hover {
+    background-color: rgba(128, 128, 128, 0.12);
+}
+

@@ -1,0 +1,140 @@
+/* ==========================================
+   2. LIGHT MODE THEMES (Full Spectrum)
+   Note: cv-light-none defines nothing so Obsidian defaults stay intact.
+   ========================================== */
+body.theme-light.cv-light-dracula,
+.cv-panel-preset-preview.cv-light-dracula {
+    --theme-strong: #C25100;
+    --theme-em: #7A5B00;
+    --theme-code: #127A36;
+    --theme-code-bg: #EDF2F7;
+    --theme-link: #C51F6F;
+    --theme-link-hover: #9D174D;
+    --theme-link-unresolved: #7C5AA6;
+    --theme-header: #1C5A6A;
+    --theme-font-interface: 'Inter', 'SF Pro Text', -apple-system, sans-serif;
+    --theme-font-text: 'Inter', 'SF Pro Text', -apple-system, sans-serif;
+    --theme-font-monospace: 'JetBrains Mono', ui-monospace, monospace;
+    --theme-code-size: 0.875em;
+    --theme-p-spacing: 1rem;
+    --theme-indent: 0em;
+    --theme-line-pad-top: 0em;
+    --theme-line-pad-bottom: 0em;
+    --theme-line-height: 1.6;
+    --theme-line-width: 700px;
+    --theme-font-size: 16px;
+    --theme-text-align: left;
+    --theme-list-spacing: 0.1em;
+    --theme-sublist-spacing: 0.075em;
+    --theme-heading-spacing: 2.5rem;
+    --theme-heading-scale: 1;
+    --theme-link-decoration: none;
+    --theme-link-decoration-hover: underline;
+    --theme-table-header-bg: #EDF2F7;
+    --theme-table-header-color: #1C5A6A;
+    --theme-table-firstcol-bg: #F7FAFC;
+    --theme-table-firstcol-color: #C25100;
+}
+
+body.theme-light.cv-light-editorial,
+.cv-panel-preset-preview.cv-light-editorial {
+    --theme-strong: #111827;
+    --theme-em: #B45309;
+    --theme-code: #0F766E;
+    --theme-code-bg: #F3F0E8;
+    --theme-link: #2563EB;
+    --theme-link-hover: #1D4ED8;
+    --theme-link-unresolved: #64748B;
+    --theme-header: #1E3A8A;
+    --theme-font-interface: 'Inter', 'SF Pro Text', -apple-system, sans-serif;
+    --theme-font-text: 'EB Garamond', serif;
+    --theme-font-monospace: 'IBM Plex Mono', monospace;
+    --theme-code-size: 0.825em;
+    --theme-p-spacing: 0.6rem;
+    --theme-indent: 1.5em;
+    --theme-line-pad-top: 0em;
+    --theme-line-pad-bottom: 0em;
+    --theme-line-height: 1.7;
+    --theme-line-width: 660px;
+    --theme-font-size: 18px;
+    --theme-text-align: justify;
+    --theme-list-spacing: 0.125em;
+    --theme-sublist-spacing: 0.075em;
+    --theme-heading-spacing: 2.75rem;
+    --theme-heading-scale: 1.05;
+    --theme-link-decoration: underline;
+    --theme-link-decoration-hover: underline;
+    --theme-table-header-bg: #F3F0E8;
+    --theme-table-header-color: #1E3A8A;
+    --theme-table-firstcol-bg: #F9F7F2;
+    --theme-table-firstcol-color: #111827;
+}
+
+body.theme-light.cv-light-nordic,
+.cv-panel-preset-preview.cv-light-nordic {
+    --theme-strong: #1E293B;
+    --theme-em: #0F766E;
+    --theme-code: #0369A1;
+    --theme-code-bg: #E6EFF5;
+    --theme-link: #0284C7;
+    --theme-link-hover: #0369A1;
+    --theme-link-unresolved: #5B8299;
+    --theme-header: #0F172A;
+    --theme-font-interface: 'Inter', 'SF Pro Text', -apple-system, sans-serif;
+    --theme-font-text: 'Lora', serif;
+    --theme-font-monospace: 'JetBrains Mono', ui-monospace, monospace;
+    --theme-code-size: 0.85em;
+    --theme-p-spacing: 1rem;
+    --theme-indent: 0em;
+    --theme-line-pad-top: 0em;
+    --theme-line-pad-bottom: 0em;
+    --theme-line-height: 1.65;
+    --theme-line-width: 700px;
+    --theme-font-size: 16px;
+    --theme-text-align: left;
+    --theme-list-spacing: 0.1em;
+    --theme-sublist-spacing: 0.075em;
+    --theme-heading-spacing: 2.5rem;
+    --theme-heading-scale: 1;
+    --theme-link-decoration: none;
+    --theme-link-decoration-hover: underline;
+    --theme-table-header-bg: #E6EFF5;
+    --theme-table-header-color: #0F172A;
+    --theme-table-firstcol-bg: #F1F5F9;
+    --theme-table-firstcol-color: #1E293B;
+}
+
+body.theme-light.cv-light-warm,
+.cv-panel-preset-preview.cv-light-warm {
+    --theme-strong: #451A03;
+    --theme-em: #B45309;
+    --theme-code: #15803D;
+    --theme-code-bg: #F5EFE6;
+    --theme-link: #BE185D;
+    --theme-link-hover: #9D174D;
+    --theme-link-unresolved: #9A6B5C;
+    --theme-header: #78350F;
+    --theme-font-interface: 'Inter', 'SF Pro Text', -apple-system, sans-serif;
+    --theme-font-text: 'Literata', serif;
+    --theme-font-monospace: 'IBM Plex Mono', monospace;
+    --theme-code-size: 0.85em;
+    --theme-p-spacing: 0.8rem;
+    --theme-indent: 1.25em;
+    --theme-line-pad-top: 0em;
+    --theme-line-pad-bottom: 0em;
+    --theme-line-height: 1.7;
+    --theme-line-width: 680px;
+    --theme-font-size: 17px;
+    --theme-text-align: left;
+    --theme-list-spacing: 0.125em;
+    --theme-sublist-spacing: 0.075em;
+    --theme-heading-spacing: 2.5rem;
+    --theme-heading-scale: 1;
+    --theme-link-decoration: none;
+    --theme-link-decoration-hover: underline;
+    --theme-table-header-bg: #F5EFE6;
+    --theme-table-header-color: #78350F;
+    --theme-table-firstcol-bg: #FAF6F0;
+    --theme-table-firstcol-color: #451A03;
+}
+

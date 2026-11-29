@@ -1,0 +1,31 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createElement, type ReactPortal } from "react";
+import type { Root } from "react-dom/client";
+import { createControlPortals } from "../sidebar/control-portals";
+
+test("replacing one control preserves sibling portals, hosts, and keys", () => {
+  let rendered: ReactPortal[] = [];
+  let renders = 0;
+  const root = { render: (next: ReactPortal[]) => { rendered = next; renders++; } } as unknown as Root;
+  const controls = createControlPortals(root);
+  const beforeHost = { nodeType: 1 } as HTMLElement;
+  const pickerHost = { nodeType: 1 } as HTMLElement;
+  const afterHost = { nodeType: 1 } as HTMLElement;
+  controls.mount(beforeHost, createElement("span"));
+  const updatePicker = controls.mount(pickerHost, createElement("select", { value: "first" }));
+  controls.mount(afterHost, createElement("input"));
+  assert.equal(renders, 0, "mounts are batched until the view finishes rendering");
+  controls.render();
+  const original = rendered;
+  const next = createElement("select", { value: "second" });
+  updatePicker(next);
+  assert.equal(renders, 2);
+  assert.equal(rendered.length, 3);
+  assert.equal(rendered[0], original[0]);
+  assert.equal(rendered[2], original[2]);
+  assert.notEqual(rendered[1], original[1]);
+  assert.equal(rendered[1].key, original[1].key);
+  assert.equal(rendered[1].children, next);
+  assert.equal((rendered[1] as ReactPortal & { containerInfo: HTMLElement }).containerInfo, pickerHost);
+});

@@ -1,0 +1,17 @@
+[
+  "presets/dark.css",
+  "presets/light.css",
+  "tokens.css",
+  "obsidian/appearance.css",
+  "editor/unfold.css",
+  "obsidian/tables.css",
+  "sidebar/shell.css",
+  "modals/presets.css",
+  "sidebar/preset-picker.css",
+  "ui/controls.css",
+  "sidebar/sections.css",
+  "modals/reset.css",
+  "ui/fields.css",
+  "sidebar/actions.css",
+  "sidebar/responsive.css"
+]

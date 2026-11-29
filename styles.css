@@ -479,6 +479,16 @@ body.cv-use-overrides.cv-override-link-unresolved {
     padding-bottom: var(--active-line-pad-bottom, 0em);
 }
 
+/* Leading spaces trigger an inline hanging indent in CodeMirror.
+   Apply the preset indent to the caret and first line, with wrapping at the column edge. */
+body.cv-first-line-indent .markdown-source-view.mod-cm6
+    .cm-line.cv-leading-space:not(.HyperMD-header, .HyperMD-list-line, .HyperMD-quote, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout, .HyperMD-frontmatter, .hr, .cm-table-widget .cm-line):not(
+        .cm-content > .cm-line:not(.cv-blank-line, .HyperMD-header, .HyperMD-list-line, .HyperMD-quote, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout, .HyperMD-frontmatter, .hr) + .cm-line
+    ) {
+    padding-inline-start: 0 !important;
+    text-indent: var(--cv-paragraph-indent, var(--active-indent, 0px)) !important;
+}
+
 /* Keep CodeMirror's quote markers at the edge and wrap at their natural width.
    The extra space after the last marker only affects the first visual line. */
 :is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.cv-use-overrides.cv-override-paragraph-box)
@@ -497,7 +507,7 @@ body.cv-use-overrides.cv-override-link-unresolved {
 /* Match Reading view: only indent the first line of a paragraph, not single-newline continuation lines */
 :is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.cv-use-overrides.cv-override-paragraph-box)
     .markdown-source-view.mod-cm6 .cm-content
-    > .cm-line:not(.HyperMD-header, .HyperMD-list-line, .HyperMD-quote, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout, .HyperMD-frontmatter, .hr):not(:has(> br:only-child))
+    > .cm-line:not(.cv-blank-line, .HyperMD-header, .HyperMD-list-line, .HyperMD-quote, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout, .HyperMD-frontmatter, .hr)
     + .cm-line:not(.HyperMD-header, .HyperMD-list-line, .HyperMD-quote, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout, .HyperMD-frontmatter, .hr) {
     --cv-paragraph-indent: 0;
 }
@@ -512,7 +522,7 @@ body.cv-use-overrides.cv-override-link-unresolved {
 /* Apply Paragraph Space to blank separator lines in Live Preview */
 :is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.cv-use-overrides.cv-override-p-spacing)
     .markdown-source-view.mod-cm6.is-live-preview .cm-content
-    > .cm-line:not(.HyperMD-header, .HyperMD-list-line, .HyperMD-quote, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout, .HyperMD-frontmatter, .hr):has(> br:only-child):not(.cm-active) {
+    > .cm-line.cv-blank-line:not(.cm-active, .HyperMD-header, .HyperMD-list-line, .HyperMD-quote, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout, .HyperMD-frontmatter, .hr) {
     line-height: max(0.35rem, var(--p-spacing));
     padding-top: 0;
     padding-bottom: 0;
@@ -525,9 +535,9 @@ body.theme-light.cv-use-overrides .markdown-source-view:not(.is-live-preview) {
     --p-spacing: var(--active-p-spacing, 1rem);
 }
 
-/* Match Live Preview bullet spacing to Reading view */
+/* Space the Markdown separator itself so the caret meets the item text. */
 :is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.cv-use-overrides.cv-override-lists) .markdown-source-view.mod-cm6.is-live-preview .cm-formatting-list-ul {
-    padding-inline-end: 0.35em;
+    word-spacing: 0.35em;
 }
 
 /* Separate spacing for nested/tabbed sublists */

@@ -1,0 +1,24 @@
+/* Snappy unfold reveal animation (0ms = instant) */
+@keyframes cv-unfold-reveal {
+    from {
+        opacity: 0;
+        transform: translateY(-5px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    :is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides) .collapse-indicator svg.svg-icon {
+        transition: transform var(--cv-fold-duration, 0ms) cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    :is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides) .markdown-preview-sizer > div[class*="el-"],
+    :is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides) .markdown-rendered li > :is(ul, ol),
+    :is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides) .markdown-source-view.mod-cm6 .cm-content > .cv-unfold-line {
+        animation: cv-unfold-reveal var(--cv-fold-duration, 0ms) cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+}
+

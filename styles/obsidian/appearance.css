@@ -1,0 +1,236 @@
+/* ==========================================
+   4. APPLY TO OBSIDIAN
+   Applied directly on body so --font-interface, --font-monospace, and
+   all native variables take effect across the entire app (workspace,
+   editor, reading view, modals, and menus).
+   When Theme = Obsidian Default and Manual Overrides = OFF,
+   none of these selectors match, leaving Obsidian 100% untouched.
+   ========================================== */
+body.theme-dark:not(.cv-dark-none),
+body.theme-light:not(.cv-light-none),
+body.theme-dark.cv-use-overrides,
+body.theme-light.cv-use-overrides {
+    --font-interface: var(--active-font-interface, var(--font-interface-override), var(--font-interface-theme), var(--default-font, '??'), var(--font-default));
+    --font-text: var(--active-font-text, var(--font-text-override), var(--font-text-theme), var(--font-default));
+    --font-monospace: var(--active-font-monospace, var(--font-monospace-override), var(--font-monospace-theme), var(--font-monospace-default));
+    --code-background: var(--active-code-bg, var(--background-primary-alt));
+    --code-size: var(--active-code-size, var(--font-smaller));
+    --p-spacing: var(--active-p-spacing, 1rem);
+    --line-height: var(--active-line-height, 1.5);
+    --line-height-normal: var(--active-line-height, 1.5);
+    --file-line-width: var(--active-line-width, 700px);
+    --list-spacing: var(--active-list-spacing, 0.075em);
+    --heading-spacing: var(--active-heading-spacing, calc(var(--p-spacing) * 2.5));
+    --h1-size: calc(1.618em * var(--active-heading-scale, 1));
+    --h2-size: calc(1.462em * var(--active-heading-scale, 1));
+    --h3-size: calc(1.318em * var(--active-heading-scale, 1));
+    --h4-size: calc(1.188em * var(--active-heading-scale, 1));
+    --h5-size: calc(1.076em * var(--active-heading-scale, 1));
+    --h6-size: calc(1em * var(--active-heading-scale, 1));
+    --bold-color: var(--active-strong, inherit);
+    --italic-color: var(--active-em, inherit);
+    --code-normal: var(--active-code, var(--text-normal));
+    --link-color: var(--active-link, var(--text-accent));
+    --link-external-color: var(--active-link, var(--text-accent));
+    --link-color-hover: var(--active-link-hover, var(--text-accent-hover));
+    --link-external-color-hover: var(--active-link-hover, var(--text-accent-hover));
+    --link-unresolved-color: var(--active-link-unresolved, var(--active-link, var(--text-accent)));
+    --link-decoration: var(--active-link-decoration, underline);
+    --link-decoration-hover: var(--active-link-decoration-hover, underline);
+    --link-external-decoration: var(--active-link-decoration, underline);
+    --link-external-decoration-hover: var(--active-link-decoration-hover, underline);
+    --h1-color: var(--active-header, inherit);
+    --h2-color: var(--active-header, inherit);
+    --h3-color: var(--active-header, inherit);
+    --h4-color: var(--active-header, inherit);
+    --h5-color: var(--active-header, inherit);
+    --h6-color: var(--active-header, inherit);
+}
+
+body.theme-dark:not(.cv-dark-none),
+body.theme-light:not(.cv-light-none),
+body.cv-use-overrides.cv-override-link-unresolved {
+    --link-unresolved-decoration-color: color-mix(in srgb, var(--link-unresolved-color) 35%, transparent);
+}
+
+/* Preserve semantic token colors inside Edit mode blockquotes (beats .cm-s-obsidian span.cm-quote) */
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides)
+    .cm-s-obsidian span.cm-quote.cm-strong:not(.cm-formatting) {
+    color: var(--active-strong, var(--blockquote-color));
+}
+
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides)
+    .cm-s-obsidian span.cm-quote.cm-em:not(.cm-formatting) {
+    color: var(--active-em, var(--blockquote-color));
+}
+
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides)
+    .cm-s-obsidian span.cm-quote.cm-inline-code:not(.cm-formatting) {
+    color: var(--active-code, var(--code-normal));
+}
+
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides)
+    .cm-s-obsidian span.cm-quote.cm-hmd-internal-link:not(.is-unresolved):not(.cm-formatting) {
+    color: var(--active-link, var(--link-color));
+}
+
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides)
+    .cm-s-obsidian span.cm-quote.cm-hmd-internal-link.is-unresolved:not(.cm-formatting) {
+    color: var(--active-link-unresolved, var(--active-link, var(--link-unresolved-color)));
+}
+
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides)
+    .cm-s-obsidian span.cm-quote:is(.cm-link, .cm-url):not(.cm-formatting) {
+    color: var(--active-link, var(--link-external-color));
+}
+
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides)
+    .cm-s-obsidian span.cm-quote:is(.cm-hmd-internal-link, .cm-link, .cm-url):not(.cm-formatting):hover {
+    color: var(--active-link-hover, var(--link-color-hover));
+}
+
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.theme-dark.cv-use-overrides, body.theme-light.cv-use-overrides)
+    .cm-s-obsidian span.cm-quote:is(.cm-header-1, .cm-header-2, .cm-header-3, .cm-header-4, .cm-header-5, .cm-header-6):not(.cm-formatting) {
+    color: var(--active-header, var(--blockquote-color));
+}
+
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.cv-use-overrides.cv-override-font-size)
+    :is(.markdown-preview-view, .markdown-source-view, .markdown-rendered) {
+    --font-text-size: var(--active-font-size, 1rem);
+    --font-preferred-size: calc(var(--font-text-size) * var(--zoom-factor, 1));
+}
+
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.cv-use-overrides.cv-override-paragraph-box)
+    .markdown-rendered p,
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.cv-use-overrides.cv-override-paragraph-box)
+    .markdown-source-view.mod-cm6 .cm-line:not(.HyperMD-header, .HyperMD-list-line, .HyperMD-quote, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout, .HyperMD-frontmatter, .hr) {
+    text-indent: var(--cv-paragraph-indent, var(--active-indent, 0));
+    padding-top: var(--active-line-pad-top, 0em);
+    padding-bottom: var(--active-line-pad-bottom, 0em);
+}
+
+/* Leading spaces trigger an inline hanging indent in CodeMirror.
+   Apply the preset indent to the caret and first line, with wrapping at the column edge. */
+body.cv-first-line-indent .markdown-source-view.mod-cm6
+    .cm-line.cv-leading-space:not(.HyperMD-header, .HyperMD-list-line, .HyperMD-quote, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout, .HyperMD-frontmatter, .hr, .cm-table-widget .cm-line):not(
+        .cm-content > .cm-line:not(.cv-blank-line, .HyperMD-header, .HyperMD-list-line, .HyperMD-quote, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout, .HyperMD-frontmatter, .hr) + .cm-line
+    ) {
+    padding-inline-start: 0 !important;
+    text-indent: var(--cv-paragraph-indent, var(--active-indent, 0px)) !important;
+}
+
+/* Keep CodeMirror's quote markers at the edge and wrap at their natural width.
+   The extra space after the last marker only affects the first visual line. */
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.cv-use-overrides.cv-override-paragraph-box)
+    .markdown-source-view.mod-cm6 .cm-line.HyperMD-quote[style*="--cv-quote-marker-inset"]:not(.HyperMD-header, .HyperMD-list-line, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout, .HyperMD-frontmatter, .hr):has(> span.cm-quote:not(.cm-formatting, .cm-blockquote-border)) {
+    --cv-quote-first-line-indent: var(--cv-paragraph-indent, var(--active-indent, 0px));
+    padding-inline-start: var(--cv-quote-marker-inset) !important; /* CodeMirror sets this inline. */
+    text-indent: calc(-1 * var(--cv-quote-marker-inset)) !important;
+}
+
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.cv-use-overrides.cv-override-paragraph-box)
+    .markdown-source-view.mod-cm6 .cm-line.HyperMD-quote[style*="--cv-quote-marker-inset"]:not(.HyperMD-header, .HyperMD-list-line, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout, .HyperMD-frontmatter, .hr):has(> span.cm-quote:not(.cm-formatting, .cm-blockquote-border))
+    > .cm-formatting-quote:nth-last-child(1 of .cm-formatting-quote) {
+    margin-inline-end: var(--cv-quote-first-line-indent);
+}
+
+/* Match Reading view: only indent the first line of a paragraph, not single-newline continuation lines */
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.cv-use-overrides.cv-override-paragraph-box)
+    .markdown-source-view.mod-cm6 .cm-content
+    > .cm-line:not(.cv-blank-line, .HyperMD-header, .HyperMD-list-line, .HyperMD-quote, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout, .HyperMD-frontmatter, .hr)
+    + .cm-line:not(.HyperMD-header, .HyperMD-list-line, .HyperMD-quote, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout, .HyperMD-frontmatter, .hr) {
+    --cv-paragraph-indent: 0;
+}
+
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.cv-use-overrides.cv-override-paragraph-box)
+    .markdown-source-view.mod-cm6 .cm-content
+    > .cm-line.HyperMD-quote:not(.HyperMD-header, .HyperMD-list-line, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout, .HyperMD-frontmatter, .hr):has(> span.cm-quote:not(.cm-formatting))
+    + .cm-line.HyperMD-quote:not(.HyperMD-header, .HyperMD-list-line, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout, .HyperMD-frontmatter, .hr) {
+    --cv-paragraph-indent: 0;
+}
+
+/* Apply Paragraph Space to blank separator lines in Live Preview */
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.cv-use-overrides.cv-override-p-spacing)
+    .markdown-source-view.mod-cm6.is-live-preview .cm-content
+    > .cm-line.cv-blank-line:not(.cm-active, .HyperMD-header, .HyperMD-list-line, .HyperMD-quote, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout, .HyperMD-frontmatter, .hr) {
+    line-height: max(0.35rem, var(--p-spacing));
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
+body.theme-dark:not(.cv-dark-none) .markdown-source-view:not(.is-live-preview),
+body.theme-light:not(.cv-light-none) .markdown-source-view:not(.is-live-preview),
+body.theme-dark.cv-use-overrides .markdown-source-view:not(.is-live-preview),
+body.theme-light.cv-use-overrides .markdown-source-view:not(.is-live-preview) {
+    --p-spacing: var(--active-p-spacing, 1rem);
+}
+
+/* Space the Markdown separator itself so the caret meets the item text. */
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.cv-use-overrides.cv-override-lists) .markdown-source-view.mod-cm6.is-live-preview .cm-formatting-list-ul {
+    word-spacing: 0.35em;
+}
+
+/* Separate spacing for nested/tabbed sublists */
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.cv-use-overrides.cv-override-sublist) .markdown-rendered li :is(ul, ol) > li,
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.cv-use-overrides.cv-override-sublist) .markdown-source-view.mod-cm6 .cm-line.HyperMD-list-line:not(.HyperMD-list-line-1) {
+    padding-top: var(--active-sublist-spacing, 0.075em);
+    padding-bottom: var(--active-sublist-spacing, 0.075em);
+}
+
+/* Match Heading Top Spacing across Reading view and Edit mode */
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.cv-use-overrides.cv-override-heading-spacing) .markdown-rendered div[class*="el-"] + div > :is(h1, h2, h3, h4, h5, h6) {
+    margin-top: var(--heading-spacing);
+}
+
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.cv-use-overrides.cv-override-heading-spacing) .markdown-source-view.mod-cm6 .cm-line.HyperMD-header {
+    padding-top: 0;
+}
+
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.cv-use-overrides.cv-override-heading-spacing) .markdown-source-view.mod-cm6 .cm-content > :not(.HyperMD-frontmatter):not(.cm-widgetBuffer) + .cm-line.HyperMD-header {
+    padding-top: calc(var(--heading-spacing) * 0.7);
+}
+
+/* Prevent inline code vertical padding from overlapping wrapped heading lines */
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.cv-use-overrides.cv-override-heading-code) .markdown-rendered :is(h1, h2, h3, h4, h5, h6) code,
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.cv-use-overrides.cv-override-heading-code) .cm-s-obsidian .HyperMD-header .cm-inline-code:not(.cm-formatting) {
+    padding: 0.02em 0.22em;
+}
+
+/* Match Reading view despite Obsidian's important font-size rule for heading tokens. */
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.cv-use-overrides.cv-override-heading-code)
+    .cm-s-obsidian .HyperMD-header .cm-header.cm-inline-code:not(.hmd-hidden-token) {
+    font-size: var(--code-size) !important;
+}
+
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.cv-use-overrides.cv-override-heading-code) .cm-s-obsidian .HyperMD-header .cm-inline-code.cm-formatting {
+    padding-block: 0.02em;
+}
+
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.cv-use-overrides.cv-override-heading-code) .markdown-rendered :is(h1, h2, h3, h4, h5, h6):has(code),
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.cv-use-overrides.cv-override-heading-code) .markdown-source-view.mod-cm6 .cm-line.HyperMD-header:has(.cm-inline-code) {
+    line-height: 1.35;
+}
+
+body.cv-use-overrides.cv-override-line-pad .markdown-rendered p > br {
+    content: "";
+    display: block;
+    margin-top: calc(var(--active-line-pad-top, 0em) + var(--active-line-pad-bottom, 0em));
+}
+
+body.theme-dark:not(.cv-dark-none) .markdown-rendered p,
+body.theme-light:not(.cv-light-none) .markdown-rendered p,
+body.cv-use-overrides.cv-override-text-align .markdown-rendered p,
+body.theme-dark:not(.cv-dark-none) .markdown-source-view.mod-cm6 .cm-line:not(.HyperMD-header, .HyperMD-codeblock),
+body.theme-light:not(.cv-light-none) .markdown-source-view.mod-cm6 .cm-line:not(.HyperMD-header, .HyperMD-codeblock),
+body.cv-use-overrides.cv-override-text-align .markdown-source-view.mod-cm6 .cm-line:not(.HyperMD-header, .HyperMD-codeblock) {
+    text-align: var(--active-text-align, start);
+}
+
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.cv-use-overrides.cv-override-paragraph-box, body.cv-use-overrides.cv-override-text-align) .markdown-source-view.mod-cm6 .cm-table-widget .cm-line:not(.HyperMD-codeblock),
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.cv-use-overrides.cv-override-paragraph-box, body.cv-use-overrides.cv-override-text-align) .markdown-rendered table p {
+    --cv-paragraph-indent: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    text-align: inherit;
+}
+

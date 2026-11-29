@@ -2,8 +2,10 @@ import esbuild from "esbuild";
 import fs from "fs";
 import process from "process";
 import { disableReactScriptResources } from "./disable-react-script-resources.mjs";
+import { buildStyles, watchStyles } from "./build-styles.mjs";
 
 const prod = process.argv[2] === "production";
+if (prod) buildStyles();
 const thirdPartyLicenses = prod
   ? fs
       .readFileSync(new URL("./THIRD_PARTY_LICENSES.md", import.meta.url), "utf8")
@@ -31,5 +33,13 @@ if (prod) {
   await context.rebuild();
   process.exit(0);
 } else {
+  const stopStyles = watchStyles();
+  const stop = async () => {
+    stopStyles();
+    await context.dispose();
+    process.exit(0);
+  };
+  process.once("SIGINT", stop);
+  process.once("SIGTERM", stop);
   await context.watch();
 }

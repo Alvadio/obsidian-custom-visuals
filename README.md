@@ -69,9 +69,10 @@ If any font is not installed on your system, it cleanly falls back to your syste
 ## Development
 
 ```bash
-npm install
-npm run dev      # watch build -> main.js
-npm run build    # type-check + production bundle -> main.js
+npm ci
+npm run dev     # watch source changes
+npm run build   # type-check and rebuild main.js and styles.css
+npm test        # run automated tests
 ```
 
 ## Support
