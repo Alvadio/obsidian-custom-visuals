@@ -1,13 +1,12 @@
 # Stylesheet sources
 
-Edit these files, then run `npm run build:styles` from `plugin/` (or use
-`npm run dev`). Commit both the sources and the generated `styles.css` whenever
+Edit these files, then run `npm run build:styles` from the plugin source directory
+(or use `npm run dev`). Commit both the sources and the generated `styles.css` whenever
 CSS changes. `npm run check:styles` verifies the output without modifying it.
 
 `manifest.json` lists every CSS source exactly once in cascade order. Assembly
 concatenates their bytes without adding separators, formatting, minification,
 runtime imports, or cascade layers. Each source retains its boundary whitespace.
-The initial extraction reproduces the previous stylesheet byte for byte.
 
 | Source | Ownership |
 | --- | --- |
@@ -26,7 +25,6 @@ The initial extraction reproduces the previous stylesheet byte for byte.
 | `sidebar/actions.css` | Mode buttons, modification indicators, labels, and segmented controls |
 | `sidebar/responsive.css` | Narrow-panel container queries |
 
-Some shared selectors remain beside the original surrounding rules to preserve
-precedence. Do not regroup them or wrap portal styles in sidebar selectors as
-part of file maintenance: portal popups can live outside the sidebar DOM.
+Shared selectors depend on cascade order. Portal popups can live outside the
+sidebar DOM, so keep their styles independent of sidebar-only selectors.
 Keep animations with their existing reduced-motion and feature-query guards.
