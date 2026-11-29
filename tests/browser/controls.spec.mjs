@@ -109,6 +109,7 @@ test("uncontrolled font select retains keyboard and pointer selections through p
   const trigger = page.getByRole("combobox", { name: "Text Font" });
   await expect(trigger).toHaveText("Serif");
   await trigger.press("Enter");
+  await expect(page.getByRole("listbox")).toBeVisible();
   await page.keyboard.press("End");
   await page.keyboard.press("Enter");
   await expect(trigger).toHaveText("Mono");
@@ -120,6 +121,7 @@ test("uncontrolled font select retains keyboard and pointer selections through p
   await page.getByRole("option", { name: "Serif", exact: true }).click();
   await expect(trigger).toHaveText("Serif");
   await trigger.press("Enter");
+  await expect(page.getByRole("listbox")).toBeVisible();
   await page.keyboard.press("End");
   await page.keyboard.press("Escape");
   await expect(trigger).toBeFocused();
