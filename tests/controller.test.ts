@@ -33,6 +33,7 @@ function documentFixture(mode: ColorMode, onApply: () => void = () => {}) {
     "cv-dark-dracula": { "--theme-strong": "#DADADA", "--theme-font-size": "16px" },
   };
   const body = {
+    querySelectorAll: () => [],
     classList: tokenList([`theme-${mode}`, "obsidian-app"]),
     style: styleValues((name) => { if (name === "--cv-fold-duration") onApply(); }),
     createDiv: ({ cls }: { cls: string }) => {

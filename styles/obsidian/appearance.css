@@ -104,13 +104,14 @@ body.cv-use-overrides.cv-override-link-unresolved {
     .markdown-rendered p,
 :is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.cv-use-overrides.cv-override-paragraph-box)
     .markdown-source-view.mod-cm6 .cm-line:not(.HyperMD-header, .HyperMD-list-line, .HyperMD-quote, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout, .HyperMD-frontmatter, .hr) {
+    /* Basic length syntax; no each-line or hanging keywords. */
     text-indent: var(--cv-paragraph-indent, var(--active-indent, 0));
     padding-top: var(--active-line-pad-top, 0em);
     padding-bottom: var(--active-line-pad-bottom, 0em);
 }
 
-/* Leading spaces trigger an inline hanging indent in CodeMirror.
-   Apply the preset indent to the caret and first line, with wrapping at the column edge. */
+/* CodeMirror writes padding and text-indent inline for leading spaces.
+   These important overrides keep the caret at the first-line preset indent. */
 body.cv-first-line-indent .markdown-source-view.mod-cm6
     .cm-line.cv-leading-space:not(.HyperMD-header, .HyperMD-list-line, .HyperMD-quote, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout, .HyperMD-frontmatter, .hr, .cm-table-widget .cm-line):not(
         .cm-content > .cm-line:not(.cv-blank-line, .HyperMD-header, .HyperMD-list-line, .HyperMD-quote, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout, .HyperMD-frontmatter, .hr) + .cm-line
@@ -122,14 +123,14 @@ body.cv-first-line-indent .markdown-source-view.mod-cm6
 /* Keep CodeMirror's quote markers at the edge and wrap at their natural width.
    The extra space after the last marker only affects the first visual line. */
 :is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.cv-use-overrides.cv-override-paragraph-box)
-    .markdown-source-view.mod-cm6 .cm-line.HyperMD-quote[style*="--cv-quote-marker-inset"]:not(.HyperMD-header, .HyperMD-list-line, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout, .HyperMD-frontmatter, .hr):has(> span.cm-quote:not(.cm-formatting, .cm-blockquote-border)) {
+    .markdown-source-view.mod-cm6 .cm-line.HyperMD-quote[style*="--cv-quote-marker-inset"]:not(.HyperMD-header, .HyperMD-list-line, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout, .HyperMD-frontmatter, .hr).cv-quote-content {
     --cv-quote-first-line-indent: var(--cv-paragraph-indent, var(--active-indent, 0px));
     padding-inline-start: var(--cv-quote-marker-inset) !important; /* CodeMirror sets this inline. */
     text-indent: calc(-1 * var(--cv-quote-marker-inset)) !important;
 }
 
 :is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.cv-use-overrides.cv-override-paragraph-box)
-    .markdown-source-view.mod-cm6 .cm-line.HyperMD-quote[style*="--cv-quote-marker-inset"]:not(.HyperMD-header, .HyperMD-list-line, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout, .HyperMD-frontmatter, .hr):has(> span.cm-quote:not(.cm-formatting, .cm-blockquote-border))
+    .markdown-source-view.mod-cm6 .cm-line.HyperMD-quote[style*="--cv-quote-marker-inset"]:not(.HyperMD-header, .HyperMD-list-line, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout, .HyperMD-frontmatter, .hr).cv-quote-content
     > .cm-formatting-quote:nth-last-child(1 of .cm-formatting-quote) {
     margin-inline-end: var(--cv-quote-first-line-indent);
 }
@@ -144,7 +145,7 @@ body.cv-first-line-indent .markdown-source-view.mod-cm6
 
 :is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.cv-use-overrides.cv-override-paragraph-box)
     .markdown-source-view.mod-cm6 .cm-content
-    > .cm-line.HyperMD-quote:not(.HyperMD-header, .HyperMD-list-line, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout, .HyperMD-frontmatter, .hr):has(> span.cm-quote:not(.cm-formatting))
+    > .cm-line.HyperMD-quote:not(.HyperMD-header, .HyperMD-list-line, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout, .HyperMD-frontmatter, .hr).cv-quote-text
     + .cm-line.HyperMD-quote:not(.HyperMD-header, .HyperMD-list-line, .HyperMD-codeblock, .HyperMD-hr, .HyperMD-callout, .HyperMD-frontmatter, .hr) {
     --cv-paragraph-indent: 0;
 }
@@ -206,8 +207,8 @@ body.theme-light.cv-use-overrides .markdown-source-view:not(.is-live-preview) {
     padding-block: 0.02em;
 }
 
-:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.cv-use-overrides.cv-override-heading-code) .markdown-rendered :is(h1, h2, h3, h4, h5, h6):has(code),
-:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.cv-use-overrides.cv-override-heading-code) .markdown-source-view.mod-cm6 .cm-line.HyperMD-header:has(.cm-inline-code) {
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.cv-use-overrides.cv-override-heading-code) .markdown-rendered :is(h1, h2, h3, h4, h5, h6).cv-heading-code,
+:is(body.theme-dark:not(.cv-dark-none), body.theme-light:not(.cv-light-none), body.cv-use-overrides.cv-override-heading-code) .markdown-source-view.mod-cm6 .cm-line.HyperMD-header.cv-heading-code {
     line-height: 1.35;
 }
 

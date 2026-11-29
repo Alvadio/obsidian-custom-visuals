@@ -1,6 +1,7 @@
 import type { ColorMode, CustomVisualsSettings, PresetPatch } from "../types";
 import { TABLE_HORIZONTAL_AUTO, TABLE_VERTICAL_AUTO } from "../defaults";
 import { PRESET_VARIABLES, presetCssValue } from "./theme";
+import { clearContentFlags, markHeadingsWithCode } from "./content-flags";
 
 export class DocumentStyles {
   private styledDocuments = new Set<Document>();
@@ -9,6 +10,9 @@ export class DocumentStyles {
   delete(doc: Document) { this.styledDocuments.delete(doc); }
   dispose(documents: Document[]) {
     this.clearBodyState(documents);
+    for (const doc of new Set([...this.styledDocuments, ...documents])) {
+      if (!doc.defaultView?.closed) clearContentFlags(doc.body);
+    }
     this.styledDocuments.clear();
   }
 
@@ -46,6 +50,7 @@ export class DocumentStyles {
     for (const doc of documents) {
       this.styledDocuments.add(doc);
       const body = doc.body;
+      body.querySelectorAll<HTMLElement>(".markdown-rendered").forEach(markHeadingsWithCode);
       body.classList.add(darkCls, lightCls);
       if (s.overrideIndent > 0) body.classList.add("cv-first-line-indent");
       body.style.setProperty("--cv-fold-duration", foldDuration);

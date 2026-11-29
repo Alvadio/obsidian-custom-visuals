@@ -8,7 +8,8 @@ import { CustomVisualsSettingTab } from "./settings/tab";
 import { colorMode } from "./styling/theme";
 import { watchStylesReady } from "./styling/readiness";
 import { UnfoldAnimation } from "./editor/unfold";
-import { QuoteIndent } from "./editor/quote-indent";
+import { EditorLineStyles } from "./editor/line-styles";
+import { markHeadingsWithCode } from "./styling/content-flags";
 import { paragraphIndent } from "./editor/paragraph-indent";
 
 export default class CustomVisualsPlugin extends Plugin {
@@ -28,7 +29,8 @@ export default class CustomVisualsPlugin extends Plugin {
     });
     this.unfold = new UnfoldAnimation(() => this.settings.foldDuration);
     await this.loadSettings();
-    this.registerEditorExtension([ViewPlugin.fromClass(QuoteIndent), paragraphIndent]);
+    this.registerEditorExtension([ViewPlugin.fromClass(EditorLineStyles), paragraphIndent]);
+    this.registerMarkdownPostProcessor(markHeadingsWithCode);
     this.registerView(VIEW_TYPE_CUSTOM_VISUALS, (leaf) => new CustomVisualsSidePanelView(leaf, this.controller));
     this.addRibbonIcon("swatch-book", "Open Custom Visuals panel", () => { void this.toggleSidePanel(); });
     this.addCommand({ id: "open-panel", name: "Open side panel", callback: () => this.activateSidePanel() });

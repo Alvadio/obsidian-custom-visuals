@@ -219,6 +219,7 @@ async function runLiveTests() {
           const readingBodyCode = codeSize(readingHost, "p code", bodyCode);
           const renderedQuote = [...readingHost.querySelectorAll("blockquote p")].find((el) => el.textContent.startsWith(quoteStart));
           const readingIndent = renderedQuote ? parseFloat(getComputedStyle(renderedQuote).textIndent) : NaN;
+          ok("Editor", "Reading heading code is marked during Markdown processing", Boolean(readingHost.querySelector("h2.cv-heading-code code")));
 
           for (const [mode, source] of [["Live Preview", false], ["Source mode", true]]) {
             await fixtureLeaf.setViewState({ ...state, state: { ...state.state, mode: "source", source } });
@@ -236,6 +237,7 @@ async function runLiveTests() {
             await scrollTo(lines.findIndex((line) => line.includes(codeText)));
             const editingCode = codeSize(host, ".HyperMD-header .cm-inline-code:not(.cm-formatting)");
             ok("Editor", `${mode} heading code matches Reading view`, near(editingCode, readingCode), `${editingCode}px / ${readingCode}px`);
+            ok("Editor", `${mode} heading code is marked by the editor probe`, Boolean(host.querySelector(".HyperMD-header.cv-heading-code .cm-inline-code")));
 
             const editingBodyCode = codeSize(host, ".cm-line:not(.HyperMD-header) .cm-inline-code:not(.cm-formatting)", bodyCode);
             ok("Editor", `${mode} body code matches Reading view`, near(editingBodyCode, readingBodyCode), `${editingBodyCode}px / ${readingBodyCode}px`);
@@ -856,7 +858,9 @@ async function runLifecycleTests() {
       }
 
       await app.plugins.unloadPlugin(id);
-      const clean = (doc) => ![...doc.body.classList].some((cls) => cls.startsWith("cv-")) && ![...doc.body.style].some((name) => name.startsWith("--override-") || name === "--cv-fold-duration");
+      const clean = (doc) => ![...doc.body.classList].some((cls) => cls.startsWith("cv-"))
+        && ![...doc.body.style].some((name) => name.startsWith("--override-") || name === "--cv-fold-duration")
+        && !doc.querySelector(".cv-heading-code, .cv-quote-content, .cv-quote-text");
       ok("Unload clears main and popout document styling", clean(mainDoc) && clean(popoutDoc));
       ok("Unload disposes sidebar root and fold observer", view.controlsRoot === null && p.unfold.activeUnfoldObserver === null && p.unfold.activeUnfoldTimer === null);
       await app.plugins.loadPlugin(id);
